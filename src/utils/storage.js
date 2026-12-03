@@ -214,8 +214,14 @@ async function ensureSemesterHydrated(semester, baseUrl = 'http://localhost:3000
       }
     }
     hydratedSemesters.add(semKey);
-  } catch {
-    // Non-fatal: continue with local /tmp state
+  } catch (err) {
+    try {
+      const cfg = loadGoogleConfig();
+      cfg.lastError = `Google hydration error: ${err.message}`;
+      saveGoogleConfig(cfg);
+    } catch {
+      // ignore
+    }
   }
 }
 
