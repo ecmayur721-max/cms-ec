@@ -145,10 +145,6 @@ function updateAllFilenamePreviews() {
       el.textContent = `Saved as: ${getPreviewFilename(i)}`;
     }
   }
-  const bentoPreview = document.getElementById('bentoNamingPreview');
-  if (bentoPreview) {
-    bentoPreview.textContent = getPreviewFilename(0);
-  }
 }
 
 function isCertificateComplete(idx) {
@@ -530,8 +526,6 @@ async function resolveAcademicContext({ source = 'enrollment' } = {}) {
   const batchSelect = document.getElementById('admissionBatch');
   const semSelect = document.getElementById('semester');
   const readonlyField = document.getElementById('readonlyCurrentAcademic');
-  const badge = document.getElementById('batchPreviewBadge');
-  const title = document.getElementById('bentoBatchTitle');
 
   const query = new URLSearchParams({ program });
   if (source === 'enrollment') {
@@ -541,8 +535,6 @@ async function resolveAcademicContext({ source = 'enrollment' } = {}) {
       readonlyField.value = 'Enter ID No. to auto-calculate';
       semSelect.innerHTML = '<option value="">Enter ID No. first to load eligible semesters</option>';
       semSelect.disabled = true;
-      title.textContent = 'Enter Enrollment';
-      badge.textContent = 'Type an ID like 24EC001 or 26EC001 to detect batch, year, and semester.';
       updateAllFilenamePreviews();
       updateProgressRing();
       return;
@@ -556,8 +548,6 @@ async function resolveAcademicContext({ source = 'enrollment' } = {}) {
     readonlyField.value = 'Enter ID No. to auto-calculate';
     semSelect.innerHTML = '<option value="">Enter ID No. first to load eligible semesters</option>';
     semSelect.disabled = true;
-    title.textContent = 'Enter Enrollment';
-    badge.textContent = 'Type an ID like 24EC001 or 26EC001 to detect batch, year, and semester.';
     updateAllFilenamePreviews();
     updateProgressRing();
     return;
@@ -571,8 +561,6 @@ async function resolveAcademicContext({ source = 'enrollment' } = {}) {
       readonlyField.value = 'Enter valid ID (e.g. 24EC001 or 26EC001)';
       semSelect.innerHTML = '<option value="">Enter valid ID No. to load semesters</option>';
       semSelect.disabled = true;
-      title.textContent = enroll ? enroll.toUpperCase() : 'Invalid Batch';
-      badge.textContent = 'Start ID with 2-digit admission year (e.g. 24, 25, 26).';
       updateAllFilenamePreviews();
       updateProgressRing();
       return;
@@ -590,20 +578,12 @@ async function resolveAcademicContext({ source = 'enrollment' } = {}) {
 
     if (status.status === 'active') {
       readonlyField.value = `${status.yearName} • ${status.semesterOrdinal} Semester (${status.termWindow})`;
-      title.textContent = `${status.batchShort} Batch • ${status.semesterOrdinal} Sem`;
-      badge.textContent = `${status.yearName} (${status.batchYear} Admission) • Term: ${status.termWindow}`;
     } else if (status.status === 'upcoming') {
       readonlyField.value = `Session not started (${status.batchYear} Batch)`;
-      title.textContent = `${status.batchShort} Batch (Upcoming)`;
-      badge.textContent = `Admission batch ${status.batchYear} has not commenced as of ${status.referenceDate}.`;
     } else if (status.status === 'inactive') {
       readonlyField.value = 'Inactive Student';
-      title.textContent = `${status.batchShort} Batch (Inactive)`;
-      badge.textContent = 'Marked inactive by department administration.';
     } else {
       readonlyField.value = `Program Completed (${status.batchYear} Batch)`;
-      title.textContent = `${status.batchShort} Batch (Completed)`;
-      badge.textContent = `Expected program completion (Sem ${status.semester} > ${status.maxSemesters}).`;
     }
 
     populateSemesterDropdown(status, roadmap);

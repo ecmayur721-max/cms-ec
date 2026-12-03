@@ -72,8 +72,7 @@
       <form id="submissionForm" novalidate>
         <!-- STEP 1: STUDENT & SEMESTER DETAILS -->
         <div id="flowStep1Panel" class="flow-panel active">
-          <div class="bento-two-col">
-            <div class="card card-main">
+          <div class="card card-main">
               <div class="card-title-row">
                 <div>
                   <span class="eyebrow">Step 01</span>
@@ -194,49 +193,11 @@
 
               <div id="step1Error" class="alert alert-error hidden"></div>
 
-              <div class="step-actions right">
-                <button type="button" class="btn btn-primary btn-lg" id="nextToStep2Btn">
-                  Continue to Certificate Details &amp; Uploads →
-                </button>
-              </div>
+            <div class="step-actions right">
+              <button type="button" class="btn btn-primary btn-lg" id="nextToStep2Btn">
+                Continue to Certificate Details &amp; Uploads →
+              </button>
             </div>
-
-            <!-- Live Bento Context Sidebar -->
-            <aside class="bento-sidebar">
-              <div class="bento-tile olive-tile">
-                <div class="tile-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 20V10" />
-                    <path d="M12 14c-3 0-5-2-5-5 3 0 5 2 5 5Z" />
-                    <path d="M12 11c3 0 5-2 5-5-3 0-5 2-5 5Z" />
-                    <path d="M5 20h14" />
-                  </svg>
-                </div>
-                <span class="tile-kicker">Detected Batch &amp; Term</span>
-                <div class="tile-value" id="bentoBatchTitle">Enter Enrollment</div>
-                <p class="tile-desc" id="batchPreviewBadge">
-                  Type an ID like 24EC001 to auto-detect batch year, study year, and semester.
-                </p>
-              </div>
-
-              <div class="bento-tile sand-tile">
-                <span class="tile-kicker">Certificate Naming Preview</span>
-                <div class="tile-mono" id="bentoNamingPreview">
-                  StudentName_ID_Cert1.pdf
-                </div>
-                <p class="tile-desc">
-                  Each uploaded file is renamed automatically and submitted to your semester folder.
-                </p>
-              </div>
-
-              <div class="bento-tile sage-tile">
-                <span class="tile-kicker">Single Submission</span>
-                <div class="tile-subvalue">Upload All At Once</div>
-                <p class="tile-desc">
-                  Enter your student profile once and attach all your semester certificates together in Step 2.
-                </p>
-              </div>
-            </aside>
           </div>
         </div>
 
@@ -278,6 +239,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=7"></script>
+  <script src="/app.js?v=8"></script>
 </body>
 </html>
