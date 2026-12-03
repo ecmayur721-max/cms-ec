@@ -26,7 +26,6 @@
       </div>
 
       <div class="topbar-right">
-        <div class="term-pill" id="globalTermPill">Loading academic term...</div>
         <button type="button" class="btn btn-sand btn-sm hidden" id="facultyLogoutBtn">
           Sign Out
         </button>
@@ -79,7 +78,6 @@
                   autocomplete="current-password"
                   required
                 />
-                <small class="hint">Default prototype login — ID: <code>admin</code> • Password: <code>EC@2026</code></small>
               </div>
             </div>
             <div id="facultyLoginError" class="alert alert-error hidden"></div>
@@ -115,14 +113,14 @@
       <div id="semesterDetailCard" class="card detail-card">
         <div class="detail-header">
           <div>
-            <h3 id="detailTitle">Semester 5 Registry</h3>
+            <h3 id="detailTitle">Semester Registry</h3>
             <p id="detailMeta" class="subtitle"></p>
           </div>
           <div class="detail-actions" style="display:flex; gap:10px; flex-wrap:wrap;">
             <a id="openGoogleSheetBtn" href="#" target="_blank" class="btn btn-sand hidden">
               Open Google Sheet
             </a>
-            <a id="downloadExcelBtn" href="/api/semesters/5/excel" class="btn btn-primary">
+            <a id="downloadExcelBtn" href="#" class="btn btn-primary">
               Download Excel (.xlsx)
             </a>
           </div>
@@ -158,7 +156,7 @@
         </div>
 
         <div class="drive-section">
-          <h4>Drive Folder Contents (<code id="driveFolderLabel">storage/drive/Semester_5</code>)</h4>
+          <h4>Drive Folder Contents (<code id="driveFolderLabel">storage/drive/</code>)</h4>
           <div id="driveFilesList" class="drive-files-grid"></div>
         </div>
       </div>
@@ -173,13 +171,8 @@
         </div>
         <div class="date-sim-controls">
           <label for="simDateInput">Simulate Date:</label>
-          <input type="date" id="simDateInput" value="2026-12-02" />
-          <div class="preset-btns">
-            <button type="button" class="btn btn-sm btn-secondary preset-date" data-date="2026-12-02">Dec 2026</button>
-            <button type="button" class="btn btn-sm btn-secondary preset-date" data-date="2027-02-15">Feb 2027</button>
-            <button type="button" class="btn btn-sm btn-secondary preset-date" data-date="2027-08-15">Aug 2027</button>
-            <button type="button" class="btn btn-sm btn-secondary preset-date" data-date="2028-02-15">Feb 2028</button>
-          </div>
+          <input type="date" id="simDateInput" />
+          <div class="preset-btns" id="presetDateBtns"></div>
         </div>
       </div>
 
@@ -322,7 +315,7 @@
               </div>
               <div class="form-group">
                 <label for="gOAuthRedirectUri">Authorized Redirect URI</label>
-                <input type="text" id="gOAuthRedirectUri" value="http://localhost:3000/api/admin/google/oauth/callback" />
+                <input type="text" id="gOAuthRedirectUri" value="" placeholder="https://your-domain/api/admin/google/oauth/callback" />
               </div>
               <div class="form-group">
                 <label for="gOAuthRootFolder">Root Folder Name or Drive Folder URL / ID</label>
@@ -346,7 +339,7 @@
               2. Enable <strong>Google Drive API</strong> and <strong>Google Sheets API</strong>.<br/>
               3. Go to <strong>OAuth consent screen</strong> → External → click <strong>Publish App</strong> (so your connection does not expire after 7 days).<br/>
               4. Create <strong>OAuth client ID (Web application)</strong> with redirect URI:<br/>
-              <code>http://localhost:3000/api/admin/google/oauth/callback</code>
+              <code id="checklistCallbackUri">/api/admin/google/oauth/callback</code>
             </p>
           </div>
           <div class="bento-tile sand-tile">
@@ -374,6 +367,6 @@
     </section>
   </main>
 
-  <script src="/admin.js?v=5"></script>
+  <script src="/admin.js?v=6"></script>
 </body>
 </html>

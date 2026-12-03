@@ -1,6 +1,6 @@
 const adminState = {
   authenticated: false,
-  selectedSemester: 5,
+  selectedSemester: 1,
   activeTab: 'semesters',
 };
 
@@ -337,21 +337,6 @@ async function loadBatchCalendar(dateStr) {
     .join('');
 }
 
-async function initGlobalHeaderTerm() {
-  try {
-    const res = await fetch('/api/calendar/active-batches?program=B.Tech');
-    if (!res.ok) return;
-    const data = await res.json();
-    const activeLabels = data.activeBatches
-      .map((b) => `${b.batchShort} Batch → Sem ${b.semester}`)
-      .join(' • ');
-    document.getElementById('globalTermPill').textContent =
-      `IST ${data.referenceDate} • ${activeLabels || 'No active batches'}`;
-  } catch {
-    // ignore
-  }
-}
-
 async function loadAcademicConfigAndOverrides() {
   const res = await fetch('/api/admin/academic-config');
   if (!res.ok) return;
@@ -408,7 +393,6 @@ async function handleSaveConfig(e) {
   if (res.ok) {
     document.getElementById('cfgStatusMsg').textContent = 'Configuration saved cleanly.';
     loadBatchCalendar(document.getElementById('simDateInput').value);
-    initGlobalHeaderTerm();
   }
 }
 
@@ -675,7 +659,6 @@ async function checkSession() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initGlobalHeaderTerm();
   checkSession();
 
   document.getElementById('facultyLoginForm').addEventListener('submit', handleFacultyLogin);
@@ -694,13 +677,41 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => switchAdminTab(btn.dataset.tab));
   });
 
+  const defaultCallbackUri = `${window.location.origin}/api/admin/google/oauth/callback`;
+  const checklistUriEl = document.getElementById('checklistCallbackUri');
+  if (checklistUriEl) checklistUriEl.textContent = defaultCallbackUri;
+  const redirectInputEl = document.getElementById('gOAuthRedirectUri');
+  if (redirectInputEl && !redirectInputEl.value) redirectInputEl.value = defaultCallbackUri;
+
   const simDateInput = document.getElementById('simDateInput');
-  simDateInput.value = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const todayIso = now.toISOString().slice(0, 10);
+  simDateInput.value = todayIso;
   simDateInput.addEventListener('change', (e) => loadBatchCalendar(e.target.value));
-  document.querySelectorAll('.preset-date').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      simDateInput.value = btn.dataset.date;
-      loadBatchCalendar(btn.dataset.date);
+
+  const presetContainer = document.getElementById('presetDateBtns');
+  if (presetContainer) {
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    const nextJanYear = year + 1;
+    const nextJunYear = month >= 6 ? year + 1 : year;
+    const presets = [
+      { label: 'Today', date: todayIso },
+      { label: `Feb ${nextJanYear}`, date: `${nextJanYear}-02-15` },
+      { label: `Aug ${nextJunYear}`, date: `${nextJunYear}-08-15` },
+      { label: `Feb ${nextJanYear + 1}`, date: `${nextJanYear + 1}-02-15` },
+    ];
+    presets.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-sm btn-secondary preset-date';
+      btn.dataset.date = p.date;
+      btn.textContent = p.label;
+      btn.addEventListener('click', () => {
+        simDateInput.value = p.date;
+        loadBatchCalendar(p.date);
+      });
+      presetContainer.appendChild(btn);
     });
-  });
+  }
 });

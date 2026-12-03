@@ -24,10 +24,6 @@
           <p class="subtitle">Student Certificate Upload Portal</p>
         </div>
       </div>
-
-      <div class="topbar-right">
-        <div class="term-pill" id="globalTermPill">Loading academic term...</div>
-      </div>
     </div>
   </header>
 
@@ -38,9 +34,6 @@
           <h2>Certificate Upload Portal</h2>
           <p>Complete Step 1 once, then fill and upload all your certificates together in Step 2.</p>
         </div>
-        <button type="button" class="btn btn-sand" id="fillDemoBtn">
-          Fill Demo (24EC001 • 5 Certs)
-        </button>
       </div>
 
       <!-- Flow Stepper Header -->
@@ -139,7 +132,7 @@
 
                 <div class="form-group">
                   <label for="department">Department</label>
-                  <input type="text" id="department" name="department" value="EC" required />
+                  <input type="text" id="department" name="department" value="EC" readonly required />
                 </div>
 
                 <div class="form-group">
@@ -285,6 +278,6 @@
     </section>
   </main>
 
-  <script src="/app.js?v=6"></script>
+  <script src="/app.js?v=7"></script>
 </body>
 </html>

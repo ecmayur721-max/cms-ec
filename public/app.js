@@ -614,108 +614,6 @@ async function resolveAcademicContext({ source = 'enrollment' } = {}) {
   updateProgressRing();
 }
 
-function createSamplePdfFile(filename, titleText) {
-  const safeText = titleText.replace(/[()\\]/g, '');
-  const pdfContent = `%PDF-1.4
-1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
-2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
-3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
-4 0 obj << /Length ${70 + safeText.length} >>
-stream
-BT /F1 18 Tf 72 700 Td (EC Department Certificate: ${safeText}) Tj ET
-endstream
-endobj
-5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
-xref
-0 6
-0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000115 00000 n 
-0000000241 00000 n 
-0000000380 00000 n 
-trailer << /Size 6 /Root 1 0 R >>
-startxref
-450
-%%EOF`;
-  return new File([pdfContent], filename, { type: 'application/pdf' });
-}
-
-function fillDemoSubmission() {
-  document.getElementById('enrollmentNo').value = '24EC001';
-  document.getElementById('firstName').value = 'Aarav';
-  document.getElementById('middleName').value = 'Rajesh';
-  document.getElementById('lastName').value = 'Shah';
-  document.getElementById('department').value = 'EC';
-  state.userOverrodeSemester = false;
-  validateIdInput({ showFeedback: true });
-  validateNameInputs({ showFeedback: true });
-
-  const demoCerts = [
-    {
-      courseTitle: 'Design of Digital Circuits with VHDL Programming',
-      platform: 'Coursera',
-      durationFrom: '2026-07-01',
-      durationTo: '2026-08-20',
-      issueDate: '2026-08-21',
-      hours: '36',
-      credits: '0',
-      partOfCurriculum: 'Yes',
-    },
-    {
-      courseTitle: 'Hardware Modeling using Verilog',
-      platform: 'NPTEL',
-      durationFrom: '2026-07-15',
-      durationTo: '2026-09-25',
-      issueDate: '2026-10-02',
-      hours: '24',
-      credits: '2',
-      partOfCurriculum: 'Yes',
-    },
-    {
-      courseTitle: 'Matlab and Simulink Basics',
-      platform: 'Coursera',
-      durationFrom: '2026-08-05',
-      durationTo: '2026-08-25',
-      issueDate: '2026-08-26',
-      hours: '8',
-      credits: '0',
-      partOfCurriculum: 'Yes',
-    },
-    {
-      courseTitle: 'VLSI Chip Design and Simulation With Electric VLSI EDA Tool',
-      platform: 'Coursera',
-      durationFrom: '2026-09-01',
-      durationTo: '2026-09-22',
-      issueDate: '2026-09-24',
-      hours: '14',
-      credits: '0',
-      partOfCurriculum: 'Yes',
-    },
-    {
-      courseTitle: 'Embedded Systems & IoT Fundamentals',
-      platform: 'SWAYAM',
-      durationFrom: '2026-09-10',
-      durationTo: '2026-11-10',
-      issueDate: '2026-11-15',
-      hours: '30',
-      credits: '3',
-      partOfCurriculum: 'No',
-    },
-  ];
-
-  state.certDrafts = demoCerts;
-  state.certFiles = {};
-  demoCerts.forEach((c, idx) => {
-    state.certFiles[idx] = createSamplePdfFile(`demo_cert_${idx + 1}.pdf`, c.courseTitle);
-  });
-  updateCertCountControls(5);
-
-  resolveAcademicContext({ source: 'enrollment' }).then(() => {
-    goToFlowStep(2, { skipValidation: true });
-  });
-}
-
 window.resetStudentForm = function () {
   document.getElementById('submissionForm').reset();
   document.getElementById('department').value = 'EC';
@@ -859,23 +757,7 @@ async function handleFormSubmit(e) {
   }
 }
 
-async function initGlobalHeaderTerm() {
-  try {
-    const res = await fetch('/api/calendar/active-batches?program=B.Tech');
-    if (!res.ok) return;
-    const data = await res.json();
-    const activeLabels = data.activeBatches
-      .map((b) => `${b.batchShort} Batch → Sem ${b.semester}`)
-      .join(' • ');
-    document.getElementById('globalTermPill').textContent =
-      `IST ${data.referenceDate} • ${activeLabels || 'No active batches'}`;
-  } catch {
-    // ignore
-  }
-}
-
 document.addEventListener('DOMContentLoaded', async () => {
-  initGlobalHeaderTerm();
   updateCertCountControls(1);
   goToFlowStep(1, { skipValidation: true });
 
@@ -927,6 +809,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('backToStep1Btn').addEventListener('click', () => goToFlowStep(1, { skipValidation: true }));
   document.getElementById('backToStep1BottomBtn').addEventListener('click', () => goToFlowStep(1, { skipValidation: true }));
 
-  document.getElementById('fillDemoBtn').addEventListener('click', fillDemoSubmission);
   document.getElementById('submissionForm').addEventListener('submit', handleFormSubmit);
 });
