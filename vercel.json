@@ -1,33 +1,35 @@
 {
   "version": 2,
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "public/**"
+  "builds": [
+    {
+      "src": "public/**/*",
+      "use": "@vercel/static"
     },
-    "src/server.js": {
-      "includeFiles": "public/**"
+    {
+      "src": "api/index.js",
+      "use": "@vercel/node"
     }
-  },
-  "rewrites": [
+  ],
+  "routes": [
     {
-      "source": "/",
-      "destination": "/index.html"
+      "src": "^/$",
+      "dest": "/public/index.html"
     },
     {
-      "source": "/admin",
-      "destination": "/admin.html"
+      "src": "^/admin/?$",
+      "dest": "/public/admin.html"
     },
     {
-      "source": "/admin/",
-      "destination": "/admin.html"
+      "src": "^/api/(.*)$",
+      "dest": "/api/index.js"
     },
     {
-      "source": "/api/(.*)",
-      "destination": "/api/index.js"
+      "src": "^/drive/(.*)$",
+      "dest": "/api/index.js"
     },
     {
-      "source": "/drive/(.*)",
-      "destination": "/api/index.js"
+      "src": "^/(.*)$",
+      "dest": "/public/$1"
     }
   ]
 }

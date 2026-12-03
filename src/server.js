@@ -203,6 +203,7 @@ app.get('/api/health', (_req, res) => {
     service: 'EC Department Certificate Management System',
     timeZone: 'Asia/Kolkata',
     currentDateIST: kolkata.isoDate,
+    build: 'vercel-static-routes-v2',
   });
 });
 
