@@ -3,6 +3,9 @@
   "functions": {
     "api/index.js": {
       "includeFiles": "public/**"
+    },
+    "src/server.js": {
+      "includeFiles": "public/**"
     }
   },
   "rewrites": [

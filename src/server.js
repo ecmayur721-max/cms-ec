@@ -806,4 +806,9 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, start, FACULTY_USERNAME, FACULTY_PASSCODE };
+app.app = app;
+app.start = start;
+app.FACULTY_USERNAME = FACULTY_USERNAME;
+app.FACULTY_PASSCODE = FACULTY_PASSCODE;
+
+module.exports = app;
