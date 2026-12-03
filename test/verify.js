@@ -389,7 +389,52 @@ async function run() {
     }
     console.log('   OK: Ascending ID ordering across registry and Excel verified.');
 
-    // Test Combined Semester PDF export in ascending sheet sequence (PDF + PNG)
+    // Enforce PDF-only uploads: reject PNG extension and disguised PNG renamed as .pdf
+    const tinyPngBytes = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64'
+    );
+    const pngForm = new FormData();
+    pngForm.append('enrollmentNo', '24EC005');
+    pngForm.append('firstName', 'Kabir');
+    pngForm.append('lastName', 'Mehta');
+    pngForm.append('department', 'EC');
+    pngForm.append('semester', '5');
+    pngForm.append('certFile_0', new Blob([tinyPngBytes], { type: 'image/png' }), 'kabir_1.png');
+    pngForm.append('metadata', JSON.stringify([{
+      courseTitle: 'PNG Test',
+      platform: 'Coursera',
+      durationFrom: '2026-07-01',
+      durationTo: '2026-08-10',
+      issueDate: '2026-08-15',
+      hours: 10,
+      credits: 1,
+      partOfCurriculum: 'Yes',
+    }]));
+    assert.strictEqual((await fetch(`${baseUrl}/api/submissions`, { method: 'POST', body: pngForm })).status, 400);
+
+    const fakePdfForm = new FormData();
+    fakePdfForm.append('enrollmentNo', '24EC005');
+    fakePdfForm.append('firstName', 'Kabir');
+    fakePdfForm.append('lastName', 'Mehta');
+    fakePdfForm.append('department', 'EC');
+    fakePdfForm.append('semester', '5');
+    fakePdfForm.append('certFile_0', new Blob([tinyPngBytes], { type: 'application/pdf' }), 'fake.pdf');
+    fakePdfForm.append('metadata', JSON.stringify([{
+      courseTitle: 'Fake PDF Test',
+      platform: 'Coursera',
+      durationFrom: '2026-07-01',
+      durationTo: '2026-08-10',
+      issueDate: '2026-08-15',
+      hours: 10,
+      credits: 1,
+      partOfCurriculum: 'Yes',
+    }]));
+    const fakePdfRes = await fetch(`${baseUrl}/api/submissions`, { method: 'POST', body: fakePdfForm });
+    assert.strictEqual(fakePdfRes.status, 400);
+    assert.strictEqual((await fakePdfRes.json()).code, 'PDF_ONLY_REQUIRED');
+
+    // Test Combined Semester PDF export in ascending sheet sequence (PDF-only)
     const emptyMergeRes = await fetch(`${baseUrl}/api/semesters/5/merged-pdf`, { headers: authHeaders });
     assert.strictEqual(emptyMergeRes.status, 404);
 
@@ -398,11 +443,6 @@ async function run() {
       doc.addPage([width, height]);
       return Buffer.from(await doc.save());
     }
-    // Minimal 1x1 transparent PNG
-    const tinyPngBytes = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-      'base64'
-    );
 
     const fHigh = new FormData();
     fHigh.append('enrollmentNo', '24EC020');
@@ -431,7 +471,7 @@ async function run() {
     fLow.append('semester', '5');
     fLow.append('certFile_0', new Blob([await makePdfBytes(400)], { type: 'application/pdf' }), 'kabir_1.pdf');
     fLow.append('certFile_1', new Blob([await makePdfBytes(420)], { type: 'application/pdf' }), 'kabir_2.pdf');
-    fLow.append('certFile_2', new Blob([tinyPngBytes], { type: 'image/png' }), 'kabir_3.png');
+    fLow.append('certFile_2', new Blob([await makePdfBytes(440)], { type: 'application/pdf' }), 'kabir_3.pdf');
     fLow.append('metadata', JSON.stringify([
       { courseTitle: 'Kabir Course 1', platform: 'Coursera', durationFrom: '2026-07-01', durationTo: '2026-08-10', issueDate: '2026-08-15', hours: 10, credits: 1, partOfCurriculum: 'Yes' },
       { courseTitle: 'Kabir Course 2', platform: 'NPTEL', durationFrom: '2026-07-05', durationTo: '2026-08-15', issueDate: '2026-08-20', hours: 15, credits: 2, partOfCurriculum: 'Yes' },
@@ -447,7 +487,7 @@ async function run() {
     const mergedBuf = Buffer.from(await mergedRes.arrayBuffer());
     const mergedDoc = await PDFDocument.load(mergedBuf);
     const widths = mergedDoc.getPages().map((p) => Math.round(p.getWidth()));
-    assert.deepStrictEqual(widths, [400, 420, 595, 510]);
+    assert.deepStrictEqual(widths, [400, 420, 440, 510]);
 
     for (const id of [
       ...mergeHigh.addedCertificates.map((c) => c.id),

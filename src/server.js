@@ -156,21 +156,15 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 20 * 1024 * 1024, files: 25 },
   fileFilter: (_req, file, cb) => {
-    const allowed = [
-      'application/pdf',
-      'image/png',
-      'image/jpeg',
-      'image/jpg',
-      'image/webp',
-    ];
     const ext = path.extname(file.originalname || '').toLowerCase();
-    if (
-      allowed.includes(file.mimetype) ||
-      ['.pdf', '.png', '.jpg', '.jpeg', '.webp'].includes(ext)
-    ) {
+    const isPdfMime =
+      file.mimetype === 'application/pdf' ||
+      file.mimetype === 'application/x-pdf' ||
+      file.mimetype === 'application/octet-stream';
+    if (ext === '.pdf' && (!file.mimetype || isPdfMime)) {
       cb(null, true);
     } else {
-      cb(new Error(`Unsupported file type (${file.originalname}). Upload PDF or image files.`));
+      cb(new Error(`Only PDF (.pdf) files are allowed (${file.originalname}).`));
     }
   },
 });
@@ -412,6 +406,16 @@ app.post('/api/submissions', upload.any(), async (req, res) => {
       if (!file) {
         return res.status(400).json({
           error: `Certificate #${i + 1} is missing an uploaded certificate file.`,
+        });
+      }
+      const isPdfMagic =
+        Buffer.isBuffer(file.buffer) &&
+        file.buffer.length >= 4 &&
+        file.buffer.subarray(0, 4).toString('ascii') === '%PDF';
+      if (!isPdfMagic) {
+        return res.status(400).json({
+          code: 'PDF_ONLY_REQUIRED',
+          error: `Certificate #${i + 1} (${file.originalname}) is not a valid PDF file. Only PDF (.pdf) files are allowed.`,
         });
       }
       certificates.push({

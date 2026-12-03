@@ -333,12 +333,12 @@ function renderCertificateCards(count) {
 
       <div class="upload-box ${file ? 'has-file' : ''}" id="uploadBox_${i}">
         <div>
-          <strong>Upload Certificate #${i + 1} File</strong> (PDF, PNG, JPG) <span class="req">*</span>
+          <strong>Upload Certificate #${i + 1} File</strong> (PDF only) <span class="req">*</span>
           <div class="upload-info" id="uploadInfo_${i}">
-            ${file ? `Selected: ${escapeHtml(file.name)} (${Math.max(1, Math.round(file.size / 1024))} KB)` : 'No file selected yet'}
+            ${file ? `Selected: ${escapeHtml(file.name)} (${Math.max(1, Math.round(file.size / 1024))} KB)` : 'No PDF selected yet'}
           </div>
         </div>
-        <input type="file" name="certFile_${i}" accept=".pdf,.png,.jpg,.jpeg,.webp" data-index="${i}" />
+        <input type="file" name="certFile_${i}" accept=".pdf,application/pdf" data-index="${i}" />
       </div>
     `;
 
@@ -357,15 +357,35 @@ function renderCertificateCards(count) {
 
     card.querySelector(`input[name="certFile_${i}"]`).addEventListener('change', (e) => {
       const chosen = e.target.files[0];
+      const box = document.getElementById(`uploadBox_${i}`);
+      const info = document.getElementById(`uploadInfo_${i}`);
+      const submitErr = document.getElementById('submitError');
       if (chosen) {
+        const isPdf =
+          chosen.name.toLowerCase().endsWith('.pdf') &&
+          (!chosen.type || chosen.type === 'application/pdf' || chosen.type === 'application/x-pdf');
+        if (!isPdf) {
+          e.target.value = '';
+          delete state.certFiles[i];
+          box.classList.remove('has-file');
+          info.textContent = 'Only PDF (.pdf) files are allowed.';
+          if (submitErr) {
+            submitErr.textContent = `Certificate #${i + 1}: Only PDF (.pdf) files are allowed.`;
+            submitErr.classList.remove('hidden');
+          }
+          updateAllFilenamePreviews();
+          updateProgressRing();
+          return;
+        }
+        if (submitErr) submitErr.classList.add('hidden');
         state.certFiles[i] = chosen;
-        document.getElementById(`uploadBox_${i}`).classList.add('has-file');
-        document.getElementById(`uploadInfo_${i}`).textContent =
+        box.classList.add('has-file');
+        info.textContent =
           `Selected: ${chosen.name} (${Math.max(1, Math.round(chosen.size / 1024))} KB)`;
       } else {
         delete state.certFiles[i];
-        document.getElementById(`uploadBox_${i}`).classList.remove('has-file');
-        document.getElementById(`uploadInfo_${i}`).textContent = 'No file selected yet';
+        box.classList.remove('has-file');
+        info.textContent = 'No PDF selected yet';
       }
       updateAllFilenamePreviews();
       updateProgressRing();
