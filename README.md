@@ -32,3 +32,20 @@ npm start
 ```bash
 npm test
 ```
+
+## Vercel Environment Variables
+
+Add these in **Vercel → Project Settings → Environment Variables**:
+
+| Variable | Value / Description |
+|---|---|
+| `FACULTY_USERNAME` | Faculty login ID (default: `admin`) |
+| `FACULTY_PASSCODE` | Faculty login passcode (default: `EC@2026`) |
+| `AUTH_SECRET` | Random 32+ character string for persistent faculty login cookies |
+| `GOOGLE_CLIENT_ID` | Google Cloud OAuth2 Client ID |
+| `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth2 Client Secret |
+| `GOOGLE_REFRESH_TOKEN` | Google OAuth2 refresh token |
+| `GOOGLE_REDIRECT_URI` | `https://<your-vercel-domain>/api/admin/google/oauth/callback` |
+| `GOOGLE_ROOT_FOLDER_ID` | Your `EC_Department_CMS` Google Drive folder ID |
+| `GOOGLE_ROOT_FOLDER_NAME` | `EC_Department_CMS` (optional) |
+

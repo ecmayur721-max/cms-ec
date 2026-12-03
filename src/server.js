@@ -46,10 +46,15 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const FACULTY_USERNAME = process.env.FACULTY_USERNAME || 'admin';
 const FACULTY_PASSCODE = process.env.FACULTY_PASSCODE || 'EC@2026';
-const AUTH_SECRET_FILE = path.resolve(__dirname, '../storage/data/auth_secret.key');
+const AUTH_SECRET_FILE = process.env.VERCEL
+  ? '/tmp/cms_storage/data/auth_secret.key'
+  : path.resolve(__dirname, '../storage/data/auth_secret.key');
 const revokedFacultyTokens = new Set();
 
 function getAuthSecret() {
+  if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim()) {
+    return process.env.AUTH_SECRET.trim();
+  }
   if (fs.existsSync(AUTH_SECRET_FILE)) {
     const existing = fs.readFileSync(AUTH_SECRET_FILE, 'utf8').trim();
     if (existing) return existing;
@@ -164,8 +169,22 @@ const upload = multer({
 });
 
 function getBaseUrl(req) {
-  return `${req.protocol}://${req.get('host')}`;
+  const proto = req.get('x-forwarded-proto') || req.protocol;
+  return `${proto}://${req.get('host')}`;
 }
+
+let storageInitPromise = null;
+app.use(async (req, _res, next) => {
+  try {
+    if (!storageInitPromise) {
+      storageInitPromise = initializeStorage(getBaseUrl(req));
+    }
+    await storageInitPromise;
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
 app.get('/api/health', (_req, res) => {
   const now = app.locals.getNow();

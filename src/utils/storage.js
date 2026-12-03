@@ -17,7 +17,9 @@ const {
   syncSemesterToGoogleSheet,
 } = require('./googleWorkspace');
 
-const ROOT_STORAGE = path.resolve(__dirname, '../../storage');
+const ROOT_STORAGE = process.env.VERCEL
+  ? '/tmp/cms_storage'
+  : path.resolve(__dirname, '../../storage');
 const DRIVE_ROOT = path.join(ROOT_STORAGE, 'drive');
 const EXCEL_ROOT = path.join(ROOT_STORAGE, 'excel');
 const DATA_ROOT = path.join(ROOT_STORAGE, 'data');

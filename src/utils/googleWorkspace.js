@@ -4,7 +4,9 @@ const { Readable } = require('stream');
 const { google } = require('googleapis');
 const { getSemesterOrdinal } = require('./academicCalendar');
 
-const DATA_ROOT = path.resolve(__dirname, '../../storage/data');
+const DATA_ROOT = process.env.VERCEL
+  ? '/tmp/cms_storage/data'
+  : path.resolve(__dirname, '../../storage/data');
 const GOOGLE_CONFIG_FILE = path.join(DATA_ROOT, 'google_config.json');
 
 const SCOPES = [
@@ -76,32 +78,63 @@ function createDefaultGoogleConfig() {
   };
 }
 
-function loadGoogleConfig() {
-  // Allow environment variable bootstrap for Service Account JSON if provided
-  if (!fs.existsSync(GOOGLE_CONFIG_FILE)) {
-    const base = createDefaultGoogleConfig();
-    if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
-      try {
-        base.serviceAccount = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
-        base.authMode = 'service_account';
-        base.enabled = true;
-      } catch {
-        // ignore invalid env json
-      }
+function applyGoogleEnvDefaults(cfg, { isNewConfig = false } = {}) {
+  if (process.env.GOOGLE_ROOT_FOLDER_NAME) {
+    cfg.rootFolderName = process.env.GOOGLE_ROOT_FOLDER_NAME.trim();
+  }
+  if (process.env.GOOGLE_ROOT_FOLDER_ID && !cfg.rootFolderId) {
+    cfg.rootFolderId = process.env.GOOGLE_ROOT_FOLDER_ID.trim();
+  }
+  if (process.env.GOOGLE_CLIENT_ID && !cfg.oauth.clientId) {
+    cfg.oauth.clientId = process.env.GOOGLE_CLIENT_ID.trim();
+  }
+  if (process.env.GOOGLE_CLIENT_SECRET && !cfg.oauth.clientSecret) {
+    cfg.oauth.clientSecret = process.env.GOOGLE_CLIENT_SECRET.trim();
+  }
+  if (process.env.GOOGLE_REDIRECT_URI) {
+    cfg.oauth.redirectUri = process.env.GOOGLE_REDIRECT_URI.trim();
+  }
+  if (process.env.GOOGLE_REFRESH_TOKEN && !cfg.oauth.refreshToken) {
+    cfg.oauth.refreshToken = process.env.GOOGLE_REFRESH_TOKEN.trim();
+  }
+  const hasEnvOAuth = Boolean(
+    process.env.GOOGLE_CLIENT_ID &&
+      process.env.GOOGLE_CLIENT_SECRET &&
+      process.env.GOOGLE_REFRESH_TOKEN
+  );
+  if ((isNewConfig || hasEnvOAuth) && cfg.oauth.clientId && cfg.oauth.clientSecret && cfg.oauth.refreshToken) {
+    cfg.authMode = 'oauth2';
+    cfg.enabled = true;
+  } else if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON && !cfg.serviceAccount) {
+    try {
+      cfg.serviceAccount = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+      cfg.authMode = 'service_account';
+      cfg.enabled = true;
+    } catch {
+      // ignore invalid env json
     }
-    return base;
+  }
+  return cfg;
+}
+
+function loadGoogleConfig() {
+  const def = createDefaultGoogleConfig();
+  if (!fs.existsSync(GOOGLE_CONFIG_FILE)) {
+    return applyGoogleEnvDefaults(def, { isNewConfig: true });
   }
   const raw = fs.readFileSync(GOOGLE_CONFIG_FILE, 'utf8');
-  if (!raw.trim()) return createDefaultGoogleConfig();
+  if (!raw.trim()) return applyGoogleEnvDefaults(def, { isNewConfig: true });
   const parsed = JSON.parse(raw);
-  const def = createDefaultGoogleConfig();
-  return {
-    ...def,
-    ...parsed,
-    oauth: { ...def.oauth, ...(parsed.oauth || {}) },
-    driveFolderIds: parsed.driveFolderIds || {},
-    spreadsheetIds: parsed.spreadsheetIds || {},
-  };
+  return applyGoogleEnvDefaults(
+    {
+      ...def,
+      ...parsed,
+      oauth: { ...def.oauth, ...(parsed.oauth || {}) },
+      driveFolderIds: parsed.driveFolderIds || {},
+      spreadsheetIds: parsed.spreadsheetIds || {},
+    },
+    { isNewConfig: false }
+  );
 }
 
 function saveGoogleConfig(cfg) {
