@@ -30,6 +30,7 @@ const {
   deleteCertificate,
   getSemesterSummary,
   getAllSemestersOverview,
+  buildCombinedSemesterPdf,
   syncAllLocalRecordsToGoogle,
   ensureSemesterHydrated,
 } = require('./utils/storage');
@@ -731,6 +732,7 @@ app.get('/api/semesters', requireFaculty, async (req, res) => {
     ...sem,
     activeBatches: calendar.bySemester[sem.semester] || [],
     excelDownloadUrl: `/api/semesters/${sem.semester}/excel`,
+    mergedPdfDownloadUrl: `/api/semesters/${sem.semester}/merged-pdf`,
   }));
   res.json({ referenceDate: calendar.referenceDate, semesters });
 });
@@ -749,6 +751,7 @@ app.get('/api/semesters/:sem', requireFaculty, async (req, res) => {
   res.json({
     ...summary,
     excelDownloadUrl: `/api/semesters/${sem}/excel`,
+    mergedPdfDownloadUrl: `/api/semesters/${sem}/merged-pdf`,
   });
 });
 
@@ -766,6 +769,29 @@ app.get('/api/semesters/:sem/excel', requireFaculty, async (req, res) => {
     return res.status(404).json({ error: 'Excel file not found for this semester.' });
   }
   res.download(excelPath, `SEM_${sem}_Certificates.xlsx`);
+});
+
+/**
+ * Merge and download all certificates of a semester (1..8) as one PDF in sheet order.
+ */
+app.get('/api/semesters/:sem/merged-pdf', requireFaculty, async (req, res) => {
+  const sem = Number(req.params.sem);
+  if (sem < 1 || sem > 8 || Number.isNaN(sem)) {
+    return res.status(400).json({ error: 'Semester must be between 1 and 8.' });
+  }
+  try {
+    await ensureSemesterHydrated(sem, getBaseUrl(req));
+    const merged = await buildCombinedSemesterPdf(sem);
+    if (!merged) {
+      return res.status(404).json({ error: `No certificates uploaded for Semester ${sem} yet.` });
+    }
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${merged.fileName}"`);
+    res.setHeader('Content-Length', merged.buffer.length);
+    return res.send(merged.buffer);
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Failed to generate combined PDF.' });
+  }
 });
 
 /**

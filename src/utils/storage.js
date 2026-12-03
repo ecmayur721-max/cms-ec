@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { generateSemesterExcel } = require('./excelGenerator');
+const { generateMergedSemesterPdf } = require('./pdfMerger');
 const {
   DEFAULT_CALENDAR_CONFIG,
   parseBatchFromEnrollment,
@@ -14,6 +15,7 @@ const {
   provisionDriveAndSheets,
   uploadCertificateToDrive,
   deleteCertificateFromDrive,
+  downloadCertificateFromDrive,
   syncSemesterToGoogleSheet,
   readSemesterFromGoogleSheet,
 } = require('./googleWorkspace');
@@ -642,6 +644,44 @@ function getAllSemestersOverview(referenceDate = new Date()) {
   return overview;
 }
 
+/**
+ * Generate a single combined PDF containing every certificate of a semester
+ * arranged in exact student & certificate sequence matching the Excel/Google Sheet.
+ */
+async function buildCombinedSemesterPdf(semester) {
+  const sem = Number(semester);
+  const summary = getSemesterSummary(sem);
+  if (!summary.certificateCount) {
+    return null;
+  }
+
+  const driveFolder = getDriveFolderPath(sem);
+  const buffer = await generateMergedSemesterPdf({
+    semester: sem,
+    studentGroups: summary.students,
+    readCertificateBuffer: async (cert) => {
+      const safeName = cert.storedFileName ? path.basename(cert.storedFileName) : '';
+      if (safeName) {
+        const localPath = path.join(driveFolder, safeName);
+        if (fs.existsSync(localPath)) {
+          return fs.readFileSync(localPath);
+        }
+      }
+      if (cert.googleDriveFileId) {
+        const remoteBuf = await downloadCertificateFromDrive(cert.googleDriveFileId);
+        if (remoteBuf) return remoteBuf;
+      }
+      throw new Error(`File missing from storage and Google Drive (${safeName || 'unknown'}).`);
+    },
+  });
+
+  return {
+    buffer,
+    fileName: `SEM_${sem}_All_Certificates.pdf`,
+    certificateCount: summary.certificateCount,
+  };
+}
+
 module.exports = {
   ROOT_STORAGE,
   DRIVE_ROOT,
@@ -661,6 +701,7 @@ module.exports = {
   deleteCertificate,
   getSemesterSummary,
   getAllSemestersOverview,
+  buildCombinedSemesterPdf,
   syncAllLocalRecordsToGoogle,
   ensureSemesterHydrated,
 };

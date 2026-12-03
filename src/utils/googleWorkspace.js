@@ -455,6 +455,25 @@ async function deleteCertificateFromDrive(fileId) {
 }
 
 /**
+ * Download a certificate's binary bytes from Google Drive by file ID.
+ */
+async function downloadCertificateFromDrive(fileId) {
+  if (!fileId) return null;
+  const cfg = loadGoogleConfig();
+  if (!getSafeGoogleStatus().connected) return null;
+  const { drive } = await getGoogleClients(cfg);
+  const res = await drive.files.get(
+    {
+      fileId,
+      alt: 'media',
+      supportsAllDrives: true,
+    },
+    { responseType: 'arraybuffer' }
+  );
+  return Buffer.from(res.data);
+}
+
+/**
  * Sync the complete grouped student registry for a semester to its Google Sheet.
  * Matches the grouped Excel layout: 1 student entry merged vertically across N rows,
  * with each certificate's details and clickable =HYPERLINK(...) in separate rows.
@@ -845,6 +864,7 @@ module.exports = {
   testGoogleConnection,
   uploadCertificateToDrive,
   deleteCertificateFromDrive,
+  downloadCertificateFromDrive,
   syncSemesterToGoogleSheet,
   readSemesterFromGoogleSheet,
 };

@@ -2,6 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const http = require('http');
 const ExcelJS = require('exceljs');
+const { PDFDocument } = require('pdf-lib');
 
 const {
   parseBatchFromEnrollment,
@@ -133,6 +134,7 @@ async function run() {
     assert.strictEqual((await fetch(`${baseUrl}/api/semesters`)).status, 401);
     assert.strictEqual((await fetch(`${baseUrl}/api/semesters/5`)).status, 401);
     assert.strictEqual((await fetch(`${baseUrl}/api/semesters/5/excel`)).status, 401);
+    assert.strictEqual((await fetch(`${baseUrl}/api/semesters/5/merged-pdf`)).status, 401);
     assert.strictEqual((await fetch(`${baseUrl}/api/calendar/overview`)).status, 401);
     assert.strictEqual((await fetch(`${baseUrl}/api/admin/academic-config`)).status, 401);
     assert.strictEqual((await fetch(`${baseUrl}/api/admin/google/status`)).status, 401);
@@ -386,6 +388,82 @@ async function run() {
       );
     }
     console.log('   OK: Ascending ID ordering across registry and Excel verified.');
+
+    // Test Combined Semester PDF export in ascending sheet sequence (PDF + PNG)
+    const emptyMergeRes = await fetch(`${baseUrl}/api/semesters/5/merged-pdf`, { headers: authHeaders });
+    assert.strictEqual(emptyMergeRes.status, 404);
+
+    async function makePdfBytes(width, height = 300) {
+      const doc = await PDFDocument.create();
+      doc.addPage([width, height]);
+      return Buffer.from(await doc.save());
+    }
+    // Minimal 1x1 transparent PNG
+    const tinyPngBytes = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64'
+    );
+
+    const fHigh = new FormData();
+    fHigh.append('enrollmentNo', '24EC020');
+    fHigh.append('firstName', 'Zara');
+    fHigh.append('lastName', 'Modi');
+    fHigh.append('department', 'EC');
+    fHigh.append('semester', '5');
+    fHigh.append('certFile_0', new Blob([await makePdfBytes(510)], { type: 'application/pdf' }), 'zara_1.pdf');
+    fHigh.append('metadata', JSON.stringify([{
+      courseTitle: 'Zara Course 1',
+      platform: 'NPTEL',
+      durationFrom: '2026-07-01',
+      durationTo: '2026-08-15',
+      issueDate: '2026-08-20',
+      hours: 20,
+      credits: 2,
+      partOfCurriculum: 'Yes',
+    }]));
+    const mergeHigh = await (await fetch(`${baseUrl}/api/submissions`, { method: 'POST', body: fHigh })).json();
+
+    const fLow = new FormData();
+    fLow.append('enrollmentNo', '24EC005');
+    fLow.append('firstName', 'Kabir');
+    fLow.append('lastName', 'Mehta');
+    fLow.append('department', 'EC');
+    fLow.append('semester', '5');
+    fLow.append('certFile_0', new Blob([await makePdfBytes(400)], { type: 'application/pdf' }), 'kabir_1.pdf');
+    fLow.append('certFile_1', new Blob([await makePdfBytes(420)], { type: 'application/pdf' }), 'kabir_2.pdf');
+    fLow.append('certFile_2', new Blob([tinyPngBytes], { type: 'image/png' }), 'kabir_3.png');
+    fLow.append('metadata', JSON.stringify([
+      { courseTitle: 'Kabir Course 1', platform: 'Coursera', durationFrom: '2026-07-01', durationTo: '2026-08-10', issueDate: '2026-08-15', hours: 10, credits: 1, partOfCurriculum: 'Yes' },
+      { courseTitle: 'Kabir Course 2', platform: 'NPTEL', durationFrom: '2026-07-05', durationTo: '2026-08-15', issueDate: '2026-08-20', hours: 15, credits: 2, partOfCurriculum: 'Yes' },
+      { courseTitle: 'Kabir Course 3', platform: 'SWAYAM', durationFrom: '2026-07-10', durationTo: '2026-08-20', issueDate: '2026-08-25', hours: 20, credits: 2, partOfCurriculum: 'No' },
+    ]));
+    const mergeLow = await (await fetch(`${baseUrl}/api/submissions`, { method: 'POST', body: fLow })).json();
+
+    const mergedRes = await fetch(`${baseUrl}/api/semesters/5/merged-pdf`, { headers: authHeaders });
+    assert.strictEqual(mergedRes.status, 200);
+    assert.ok((mergedRes.headers.get('content-type') || '').includes('application/pdf'));
+    assert.ok((mergedRes.headers.get('content-disposition') || '').includes('SEM_5_All_Certificates.pdf'));
+
+    const mergedBuf = Buffer.from(await mergedRes.arrayBuffer());
+    const mergedDoc = await PDFDocument.load(mergedBuf);
+    const widths = mergedDoc.getPages().map((p) => Math.round(p.getWidth()));
+    assert.deepStrictEqual(widths, [400, 420, 595, 510]);
+
+    for (const id of [
+      ...mergeHigh.addedCertificates.map((c) => c.id),
+      ...mergeLow.addedCertificates.map((c) => c.id),
+    ]) {
+      assert.strictEqual(
+        (
+          await fetch(`${baseUrl}/api/semesters/5/certificates/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: authHeaders,
+          })
+        ).status,
+        200
+      );
+    }
+    console.log('   OK: Combined semester PDF export in exact sheet sequence verified.');
 
     // Google Workspace config & validation checks
     const gStatusRes = await fetch(`${baseUrl}/api/admin/google/status`, { headers: authHeaders });

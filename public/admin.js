@@ -135,9 +135,16 @@ async function loadSemestersOverview() {
       </div>
       <div class="sem-card-actions">
         <span class="hint">${escapeHtml(sem.driveFolderName)}</span>
-        <a href="${escapeHtml(sem.excelDownloadUrl)}" class="btn btn-sm btn-secondary" onclick="event.stopPropagation()">
-          Download .xlsx
-        </a>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          ${
+            sem.certificateCount > 0
+              ? `<a href="${escapeHtml(sem.mergedPdfDownloadUrl)}" class="btn btn-sm btn-sand" onclick="event.stopPropagation()">Combined PDF</a>`
+              : ''
+          }
+          <a href="${escapeHtml(sem.excelDownloadUrl)}" class="btn btn-sm btn-secondary" onclick="event.stopPropagation()">
+            Download .xlsx
+          </a>
+        </div>
       </div>
     `;
 
@@ -171,6 +178,17 @@ async function loadSemesterDetail(sem) {
     `${detail.studentCount} unique student(s) • ${detail.certificateCount} total certificate(s) • Excel: ${detail.excelFileName}`;
   document.getElementById('downloadExcelBtn').href = detail.excelDownloadUrl;
   document.getElementById('downloadExcelBtn').textContent = `Download ${detail.excelFileName}`;
+  const mergedPdfBtn = document.getElementById('downloadMergedPdfBtn');
+  if (mergedPdfBtn) {
+    if (detail.certificateCount > 0) {
+      mergedPdfBtn.href = detail.mergedPdfDownloadUrl;
+      mergedPdfBtn.textContent = `Download Combined PDF (${detail.certificateCount})`;
+      mergedPdfBtn.classList.remove('hidden');
+    } else {
+      mergedPdfBtn.href = '#';
+      mergedPdfBtn.classList.add('hidden');
+    }
+  }
   document.getElementById('driveFolderLabel').textContent = `storage/drive/${detail.driveFolderName}`;
 
   const sheetBtn = document.getElementById('openGoogleSheetBtn');
