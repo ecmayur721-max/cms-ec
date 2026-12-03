@@ -105,7 +105,12 @@ app.use(
 );
 app.use('/drive', express.static(DRIVE_ROOT));
 
-// Serve dedicated admin HTML page for /admin and /admin/
+// Serve dedicated student & admin HTML pages
+app.get('/', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, '../public/index.html'));
+});
+
 app.get(['/admin', '/admin/'], (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, '../public/admin.html'));
