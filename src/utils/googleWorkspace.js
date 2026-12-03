@@ -723,6 +723,116 @@ async function syncSemesterToGoogleSheet({ semester, studentGroups, baseUrl = 'h
   };
 }
 
+function parseDDMMMYYYYToISO(str) {
+  const s = String(str || '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const match = s.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+  if (!match) return s;
+  const day = match[1].padStart(2, '0');
+  const mIdx = MONTHS_SHORT.findIndex((m) => m.toLowerCase() === match[2].toLowerCase());
+  if (mIdx === -1) return s;
+  return `${match[3]}-${String(mIdx + 1).padStart(2, '0')}-${day}`;
+}
+
+function extractDriveFileIdFromUrl(url) {
+  const match = String(url || '').match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Reconstruct grouped student records for a semester from its Google Sheet.
+ * Used on stateless serverless environments (e.g. Vercel /tmp) on cold start.
+ */
+async function readSemesterFromGoogleSheet(semester) {
+  const cfg = loadGoogleConfig();
+  if (!getSafeGoogleStatus().connected) return null;
+
+  if (!cfg.spreadsheetIds[String(semester)]) {
+    await provisionDriveAndSheets();
+  }
+  const refreshedCfg = loadGoogleConfig();
+  const spreadsheetId = refreshedCfg.spreadsheetIds[String(semester)];
+  if (!spreadsheetId) return [];
+
+  const { sheets } = await getGoogleClients(refreshedCfg);
+  const meta = await sheets.spreadsheets.get({ spreadsheetId });
+  const firstSheet = meta.data.sheets[0];
+  const sheetTitle = firstSheet.properties.title;
+
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range: `${sheetTitle}!A3:R5000`,
+    valueRenderOption: 'FORMULA',
+  });
+
+  const rows = res.data.values || [];
+  const groups = [];
+  let currentGroup = null;
+
+  rows.forEach((r, idx) => {
+    const enroll = String(r[2] || '').trim().toUpperCase();
+    const studentName = String(r[1] || '').trim();
+    const storedFileName = String(r[8] || '').trim();
+    const courseTitle = String(r[9] || '').trim();
+    if (!storedFileName && !courseTitle && !enroll) return;
+
+    if (enroll) {
+      const batchYear = r[3] ? Number(r[3]) : null;
+      currentGroup = {
+        enrollmentNo: enroll,
+        studentName: studentName || enroll,
+        batchYear,
+        program: String(r[4] || 'B.Tech').trim(),
+        department: String(r[6] || 'EC').trim().toUpperCase(),
+        semester: Number(semester),
+        activityAcademicYear: Math.ceil(Number(semester) / 2),
+        certificates: [],
+        updatedAt: new Date().toISOString(),
+      };
+      groups.push(currentGroup);
+    }
+
+    if (!currentGroup) return;
+
+    const linkCell = String(r[16] || '').trim();
+    const hyperMatch = linkCell.match(/=HYPERLINK\("([^"]+)"/i);
+    const extractedUrl = hyperMatch ? hyperMatch[1].replace(/""/g, '"') : linkCell;
+    const googleDriveFileId = extractDriveFileIdFromUrl(extractedUrl);
+    const certNumber = r[7] ? Number(r[7]) : currentGroup.certificates.length + 1;
+    const durationFrom = parseDDMMMYYYYToISO(r[11]);
+    const durationTo = parseDDMMMYYYYToISO(r[12]);
+    const issueDate = parseDDMMMYYYYToISO(r[17]) || durationTo;
+
+    currentGroup.certificates.push({
+      id: `${currentGroup.enrollmentNo}_S${semester}_C${certNumber}_sheet_${idx}`,
+      certNumber,
+      storedFileName: storedFileName || `${currentGroup.enrollmentNo}_Cert${certNumber}.pdf`,
+      originalFileName: storedFileName || '',
+      mimeType: 'application/pdf',
+      sizeBytes: 0,
+      driveRelativePath: `storage/drive/Semester_${semester}/${storedFileName}`,
+      driveUrl: extractedUrl || `/drive/Semester_${semester}/${encodeURIComponent(storedFileName)}`,
+      googleDriveFileId,
+      googleDriveUrl: extractedUrl && extractedUrl.startsWith('http') ? extractedUrl : null,
+      courseTitle,
+      platform: String(r[10] || '').trim(),
+      durationFrom,
+      durationTo,
+      certificateIssueDate: issueDate,
+      activityDate: durationTo || durationFrom,
+      batchYear: currentGroup.batchYear,
+      activitySemester: Number(semester),
+      activityAcademicYear: Math.ceil(Number(semester) / 2),
+      hours: r[13] !== '' && r[13] !== undefined ? Number(r[13]) : 0,
+      credits: r[14] !== '' && r[14] !== undefined ? Number(r[14]) : 0,
+      partOfCurriculum: String(r[15] || 'No').trim(),
+    });
+  });
+
+  return groups;
+}
+
 module.exports = {
   GOOGLE_CONFIG_FILE,
   loadGoogleConfig,
@@ -736,4 +846,5 @@ module.exports = {
   uploadCertificateToDrive,
   deleteCertificateFromDrive,
   syncSemesterToGoogleSheet,
+  readSemesterFromGoogleSheet,
 };

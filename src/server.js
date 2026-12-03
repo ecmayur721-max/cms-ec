@@ -31,6 +31,7 @@ const {
   getSemesterSummary,
   getAllSemestersOverview,
   syncAllLocalRecordsToGoogle,
+  ensureSemesterHydrated,
 } = require('./utils/storage');
 const {
   loadGoogleConfig,
@@ -177,7 +178,10 @@ let storageInitPromise = null;
 app.use(async (req, _res, next) => {
   try {
     if (!storageInitPromise) {
-      storageInitPromise = initializeStorage(getBaseUrl(req));
+      storageInitPromise = initializeStorage(getBaseUrl(req)).catch((err) => {
+        storageInitPromise = null;
+        throw err;
+      });
     }
     await storageInitPromise;
     next();
@@ -705,7 +709,13 @@ app.post('/api/admin/google/disconnect', requireFaculty, (_req, res) => {
 /**
  * List all 8 semesters with summary stats, Drive folder info, and Excel info.
  */
-app.get('/api/semesters', requireFaculty, (req, res) => {
+app.get('/api/semesters', requireFaculty, async (req, res) => {
+  const baseUrl = getBaseUrl(req);
+  if (process.env.VERCEL) {
+    await Promise.all(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((s) => ensureSemesterHydrated(s, baseUrl))
+    );
+  }
   const refDate = req.query.date || app.locals.getNow();
   const configStore = loadAcademicConfig();
   const calendar = getActiveBatchesBySemester(refDate, null, {
@@ -722,11 +732,12 @@ app.get('/api/semesters', requireFaculty, (req, res) => {
 /**
  * Get grouped student entries and Drive files for a single semester (1..8).
  */
-app.get('/api/semesters/:sem', requireFaculty, (req, res) => {
+app.get('/api/semesters/:sem', requireFaculty, async (req, res) => {
   const sem = Number(req.params.sem);
   if (sem < 1 || sem > 8 || Number.isNaN(sem)) {
     return res.status(400).json({ error: 'Semester must be between 1 and 8.' });
   }
+  await ensureSemesterHydrated(sem, getBaseUrl(req));
   const refDate = req.query.date || app.locals.getNow();
   const summary = getSemesterSummary(sem, refDate);
   res.json({
@@ -738,11 +749,12 @@ app.get('/api/semesters/:sem', requireFaculty, (req, res) => {
 /**
  * Download the generated Excel file for a semester (1..8).
  */
-app.get('/api/semesters/:sem/excel', requireFaculty, (req, res) => {
+app.get('/api/semesters/:sem/excel', requireFaculty, async (req, res) => {
   const sem = Number(req.params.sem);
   if (sem < 1 || sem > 8 || Number.isNaN(sem)) {
     return res.status(400).json({ error: 'Semester must be between 1 and 8.' });
   }
+  await ensureSemesterHydrated(sem, getBaseUrl(req));
   const excelPath = getExcelFilePath(sem);
   if (!fs.existsSync(excelPath)) {
     return res.status(404).json({ error: 'Excel file not found for this semester.' });

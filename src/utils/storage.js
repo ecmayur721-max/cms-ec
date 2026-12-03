@@ -15,6 +15,7 @@ const {
   uploadCertificateToDrive,
   deleteCertificateFromDrive,
   syncSemesterToGoogleSheet,
+  readSemesterFromGoogleSheet,
 } = require('./googleWorkspace');
 
 const ROOT_STORAGE = process.env.VERCEL
@@ -185,6 +186,39 @@ function sortStudentGroupsById(groups) {
   return groups;
 }
 
+const hydratedSemesters = new Set();
+
+/**
+ * On ephemeral serverless platforms (Vercel /tmp), hydrate a semester's records
+ * from its Google Sheet once per warm container so existing records are preserved.
+ */
+async function ensureSemesterHydrated(semester, baseUrl = 'http://localhost:3000') {
+  if (!process.env.VERCEL) return;
+  const semKey = String(Number(semester));
+  if (hydratedSemesters.has(semKey)) return;
+  if (!getSafeGoogleStatus().connected) return;
+
+  try {
+    const db = loadSubmissions();
+    if (!db.semesters[semKey] || db.semesters[semKey].length === 0) {
+      const remoteGroups = await readSemesterFromGoogleSheet(Number(semester));
+      if (Array.isArray(remoteGroups) && remoteGroups.length > 0) {
+        db.semesters[semKey] = sortStudentGroupsById(remoteGroups);
+        saveSubmissions(db);
+        await generateSemesterExcel({
+          semester: Number(semester),
+          studentGroups: db.semesters[semKey],
+          outputPath: getExcelFilePath(Number(semester)),
+          baseUrl,
+        });
+      }
+    }
+    hydratedSemesters.add(semKey);
+  } catch {
+    // Non-fatal: continue with local /tmp state
+  }
+}
+
 /**
  * Ensure all 8 Drive folders, data files, and 8 Excel files exist.
  */
@@ -244,6 +278,8 @@ async function addStudentCertificates({
   if (sem < 1 || sem > 8) {
     throw new Error(`Invalid semester: ${semester}`);
   }
+
+  await ensureSemesterHydrated(sem, baseUrl);
 
   const normalizedEnroll = String(enrollmentNo || '').replace(/\s+/g, '').toUpperCase();
   const cleanName = String(studentName || '').trim();
@@ -424,6 +460,7 @@ async function addStudentCertificates({
  */
 async function deleteCertificate(semester, certId, baseUrl = 'http://localhost:3000') {
   const sem = Number(semester);
+  await ensureSemesterHydrated(sem, baseUrl);
   const db = loadSubmissions();
   const semList = db.semesters[String(sem)] || [];
 
@@ -619,4 +656,5 @@ module.exports = {
   getSemesterSummary,
   getAllSemestersOverview,
   syncAllLocalRecordsToGoogle,
+  ensureSemesterHydrated,
 };
