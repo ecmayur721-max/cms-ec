@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EC Department — Student Certificate Upload</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
+        </div>
+        <div>
+          <h1>EC Department CMS</h1>
+          <p class="subtitle">Student Certificate Upload Portal</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="term-pill" id="globalTermPill">Loading academic term...</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section id="tab-submit" class="tab-panel active">
+      <div class="panel-header">
+        <div>
+          <h2>Certificate Upload Portal</h2>
+          <p>Complete Step 1 once, then fill and upload all your certificates together in Step 2.</p>
+        </div>
+        <button type="button" class="btn btn-sand" id="fillDemoBtn">
+          Fill Demo (24EC001 • 5 Certs)
+        </button>
+      </div>
+
+      <!-- Flow Stepper Header -->
+      <div class="flow-stepper-card">
+        <div class="flow-steps">
+          <button type="button" class="flow-step active" id="stepperStep1" data-step="1">
+            <span class="step-dot">1</span>
+            <span class="step-text">
+              <strong>Student &amp; Semester Details</strong>
+              <small>Identity, batch &amp; certificate count</small>
+            </span>
+          </button>
+
+          <div class="flow-connector" id="flowConnector">
+            <div class="flow-connector-fill" id="flowConnectorFill"></div>
+          </div>
+
+          <button type="button" class="flow-step" id="stepperStep2" data-step="2">
+            <span class="step-dot">2</span>
+            <span class="step-text">
+              <strong>Certificate Details &amp; Uploads</strong>
+              <small id="step2SubLabel">Course info &amp; PDF/Image upload</small>
+            </span>
+          </button>
+        </div>
+
+        <div class="ring-widget" title="Submission readiness">
+          <svg class="ring-svg" viewBox="0 0 44 44">
+            <circle class="ring-track" cx="22" cy="22" r="18" />
+            <circle class="ring-progress" id="formProgressRing" cx="22" cy="22" r="18" />
+          </svg>
+          <span class="ring-label" id="formProgressText">Step 1 / 2</span>
+        </div>
+      </div>
+
+      <form id="submissionForm" novalidate>
+        <!-- STEP 1: STUDENT & SEMESTER DETAILS -->
+        <div id="flowStep1Panel" class="flow-panel active">
+          <div class="bento-two-col">
+            <div class="card card-main">
+              <div class="card-title-row">
+                <div>
+                  <span class="eyebrow">Step 01</span>
+                  <h3>Student &amp; Semester Details</h3>
+                </div>
+                <span class="pill-tag sage">Single Entry</span>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group span-full">
+                  <label for="enrollmentNo">Enrollment No. (ID No.) <span class="req">*</span></label>
+                  <input
+                    type="text"
+                    id="enrollmentNo"
+                    name="enrollmentNo"
+                    placeholder="e.g. 24EC001 or 26EC001"
+                    required
+                  />
+                  <small class="hint" id="enrollmentErrorHint">Format: 2-digit year + dept code + roll number (e.g. 24EC001, 26EC005)</small>
+                </div>
+
+                <div class="form-group span-full">
+                  <div class="name-three-col">
+                    <div class="form-group">
+                      <label for="firstName">First Name <span class="req">*</span></label>
+                      <input
+                        type="text"
+                        id="firstName"
+                        name="firstName"
+                        placeholder="e.g. Aarav"
+                        required
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label for="middleName">Middle Name</label>
+                      <input
+                        type="text"
+                        id="middleName"
+                        name="middleName"
+                        placeholder="Optional"
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label for="lastName">Last Name <span class="req">*</span></label>
+                      <input
+                        type="text"
+                        id="lastName"
+                        name="lastName"
+                        placeholder="e.g. Shah"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <small class="hint" id="nameErrorHint">Alphabets only for First, Middle (optional), and Last Name</small>
+                </div>
+
+                <div class="form-group">
+                  <label for="department">Department</label>
+                  <input type="text" id="department" name="department" value="EC" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="admissionBatch">Admission Batch <span class="req">*</span></label>
+                  <select id="admissionBatch" name="admissionBatch" required>
+                    <option value="">Auto-detected from ID No.</option>
+                  </select>
+                  <small class="hint">Derived from ID No., or choose an active batch</small>
+                </div>
+
+                <div class="form-group">
+                  <label for="readonlyCurrentAcademic">Current Year &amp; Semester (Auto)</label>
+                  <input
+                    type="text"
+                    id="readonlyCurrentAcademic"
+                    value="Enter ID No. to auto-calculate"
+                    readonly
+                  />
+                  <small class="hint">Read-only • Computed from ID No. in Asia/Kolkata</small>
+                </div>
+
+                <div class="form-group">
+                  <label for="semester">Certificate Semester (Current or Completed) <span class="req">*</span></label>
+                  <select id="semester" name="semester" disabled required>
+                    <option value="">Enter ID No. first to load eligible semesters</option>
+                  </select>
+                  <small class="hint" id="semesterScopeHint">Current or completed semesters only. Future semesters are locked.</small>
+                </div>
+
+                <div class="form-group span-full">
+                  <label for="certCount">How many certificates are you uploading? <span class="req">*</span></label>
+                  <div class="count-widget">
+                    <div class="stepper">
+                      <button type="button" class="stepper-btn" id="certDecBtn" aria-label="Decrease certificates">−</button>
+                      <input
+                        type="number"
+                        id="certCount"
+                        min="1"
+                        max="20"
+                        value="1"
+                        required
+                      />
+                      <button type="button" class="stepper-btn" id="certIncBtn" aria-label="Increase certificates">+</button>
+                    </div>
+                    <input
+                      type="range"
+                      id="certCountSlider"
+                      class="olive-slider"
+                      min="1"
+                      max="10"
+                      value="1"
+                      aria-label="Number of certificates slider"
+                    />
+                    <span class="count-pill" id="certCountPill">1 Certificate</span>
+                  </div>
+                  <small class="hint">Set e.g. <strong>5</strong> to generate 5 separate certificate detail &amp; upload cards in Step 2.</small>
+                </div>
+              </div>
+
+              <div id="step1Error" class="alert alert-error hidden"></div>
+
+              <div class="step-actions right">
+                <button type="button" class="btn btn-primary btn-lg" id="nextToStep2Btn">
+                  Continue to Certificate Details &amp; Uploads →
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Bento Context Sidebar -->
+            <aside class="bento-sidebar">
+              <div class="bento-tile olive-tile">
+                <div class="tile-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20V10" />
+                    <path d="M12 14c-3 0-5-2-5-5 3 0 5 2 5 5Z" />
+                    <path d="M12 11c3 0 5-2 5-5-3 0-5 2-5 5Z" />
+                    <path d="M5 20h14" />
+                  </svg>
+                </div>
+                <span class="tile-kicker">Detected Batch &amp; Term</span>
+                <div class="tile-value" id="bentoBatchTitle">Enter Enrollment</div>
+                <p class="tile-desc" id="batchPreviewBadge">
+                  Type an ID like 24EC001 to auto-detect batch year, study year, and semester.
+                </p>
+              </div>
+
+              <div class="bento-tile sand-tile">
+                <span class="tile-kicker">Certificate Naming Preview</span>
+                <div class="tile-mono" id="bentoNamingPreview">
+                  StudentName_ID_Cert1.pdf
+                </div>
+                <p class="tile-desc">
+                  Each uploaded file is renamed automatically and submitted to your semester folder.
+                </p>
+              </div>
+
+              <div class="bento-tile sage-tile">
+                <span class="tile-kicker">Single Submission</span>
+                <div class="tile-subvalue">Upload All At Once</div>
+                <p class="tile-desc">
+                  Enter your student profile once and attach all your semester certificates together in Step 2.
+                </p>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- STEP 2: CERTIFICATE DETAILS & UPLOADS -->
+        <div id="flowStep2Panel" class="flow-panel">
+          <div class="student-summary-banner">
+            <div class="summary-chips" id="step2StudentSummary"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="backToStep1Btn">
+              ← Edit Student Details
+            </button>
+          </div>
+
+          <div class="section-subheader">
+            <div>
+              <span class="eyebrow">Step 02</span>
+              <h3>Certificate Details &amp; Uploads (<span id="certCountLabel">1</span>)</h3>
+            </div>
+            <div class="mini-actions">
+              <span class="naming-hint">Format: <code>StudentName_EnrollmentNo_CertN.ext</code></span>
+            </div>
+          </div>
+
+          <div id="certificatesContainer" class="cert-list"></div>
+
+          <div id="submitError" class="alert alert-error hidden"></div>
+
+          <div class="step-actions between">
+            <button type="button" class="btn btn-secondary" id="backToStep1BottomBtn">
+              ← Back to Student &amp; Semester Details
+            </button>
+            <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+              Submit All Certificates
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div id="submissionResult" class="card result-card hidden"></div>
+    </section>
+  </main>
+
+  <script src="/app.js?v=6"></script>
+</body>
+</html>

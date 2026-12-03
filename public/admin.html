@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EC Department — Faculty Admin Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
+        </div>
+        <div>
+          <h1>EC Department — Faculty Portal</h1>
+          <p class="subtitle" id="adminSubtitle">Sign in with your faculty credentials</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="term-pill" id="globalTermPill">Loading academic term...</div>
+        <button type="button" class="btn btn-sand btn-sm hidden" id="facultyLogoutBtn">
+          Sign Out
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation shown only AFTER Faculty Sign In -->
+    <nav class="container nav-tabs hidden" id="facultyNavTabs" aria-label="Faculty navigation">
+      <button class="nav-tab active" data-tab="semesters">8 Semesters &amp; Excel / Drive</button>
+      <button class="nav-tab" data-tab="batches">Batch &amp; Calendar Mapper</button>
+      <button class="nav-tab" data-tab="google">Google Sheets &amp; Drive Sync</button>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    <!-- FACULTY LOGIN VIEW (VISIBLE IMMEDIATELY AT /admin) -->
+    <section id="tab-admin-login" class="tab-panel active">
+      <div class="admin-login-wrap">
+        <div class="card admin-login-card">
+          <div class="card-title-row">
+            <div>
+              <span class="eyebrow">EC Department Admin</span>
+              <h2>Faculty Login</h2>
+            </div>
+            <span class="pill-tag sage">Faculty Only</span>
+          </div>
+          <p class="modal-desc">
+            Enter your Faculty ID and Password to view all 8 semester records, Drive certificate folders, and Excel files.
+          </p>
+          <form id="facultyLoginForm">
+            <div class="form-grid single-col">
+              <div class="form-group">
+                <label for="facultyUsernameInput">Faculty ID / Username <span class="req">*</span></label>
+                <input
+                  type="text"
+                  id="facultyUsernameInput"
+                  name="username"
+                  placeholder="Enter Faculty ID (e.g. admin)"
+                  autocomplete="username"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="facultyPasscodeInput">Password / Passcode <span class="req">*</span></label>
+                <input
+                  type="password"
+                  id="facultyPasscodeInput"
+                  name="passcode"
+                  placeholder="Enter password"
+                  autocomplete="current-password"
+                  required
+                />
+                <small class="hint">Default prototype login — ID: <code>admin</code> • Password: <code>EC@2026</code></small>
+              </div>
+            </div>
+            <div id="facultyLoginError" class="alert alert-error hidden"></div>
+            <div class="step-actions between">
+              <a href="/" class="btn btn-secondary">← Student Upload Portal</a>
+              <button type="submit" class="btn btn-primary" id="facultyLoginSubmitBtn">Login to Faculty Portal</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- FACULTY DASHBOARD: 8 SEMESTERS & EXCEL / DRIVE -->
+    <section id="tab-semesters" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>8 Semesters — Faculty Registry, Drive Folders &amp; Excel</h2>
+          <p>Each student appears once with separate certificate rows and direct links.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="refreshSemestersBtn">Refresh Records</button>
+      </div>
+
+      <div id="semesterBarChartCard" class="card chart-bento-card">
+        <div class="card-title-row">
+          <h3>Certificates Across All 8 Semesters</h3>
+          <span class="pill-tag olive" id="totalCertsBadge">0 Total Certificates</span>
+        </div>
+        <div id="semesterMiniBars" class="mini-bars-grid"></div>
+      </div>
+
+      <div id="semesterGrid" class="semester-grid"></div>
+
+      <div id="semesterDetailCard" class="card detail-card">
+        <div class="detail-header">
+          <div>
+            <h3 id="detailTitle">Semester 5 Registry</h3>
+            <p id="detailMeta" class="subtitle"></p>
+          </div>
+          <div class="detail-actions" style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a id="openGoogleSheetBtn" href="#" target="_blank" class="btn btn-sand hidden">
+              Open Google Sheet
+            </a>
+            <a id="downloadExcelBtn" href="/api/semesters/5/excel" class="btn btn-primary">
+              Download Excel (.xlsx)
+            </a>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="registry-table">
+            <thead>
+              <tr>
+                <th>Sr.</th>
+                <th>Student Name</th>
+                <th>Enrollment</th>
+                <th>Batch</th>
+                <th>Sem</th>
+                <th>Cert #</th>
+                <th>Renamed File</th>
+                <th>Course Title</th>
+                <th>Platform</th>
+                <th>Duration</th>
+                <th>Hrs</th>
+                <th>Credits</th>
+                <th>Curr.</th>
+                <th>Certificate Link</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="registryTableBody">
+              <tr>
+                <td colspan="15" class="empty-cell">Loading semester records...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="drive-section">
+          <h4>Drive Folder Contents (<code id="driveFolderLabel">storage/drive/Semester_5</code>)</h4>
+          <div id="driveFilesList" class="drive-files-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FACULTY DASHBOARD: BATCH & CALENDAR MAPPER -->
+    <section id="tab-batches" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Batch &amp; Semester Academic Calendar Mapper</h2>
+          <p>Odd semesters run <strong>June – December</strong> and Even semesters run <strong>January – May</strong>. Simulate any date to verify batch progression.</p>
+        </div>
+        <div class="date-sim-controls">
+          <label for="simDateInput">Simulate Date:</label>
+          <input type="date" id="simDateInput" value="2026-12-02" />
+          <div class="preset-btns">
+            <button type="button" class="btn btn-sm btn-secondary preset-date" data-date="2026-12-02">Dec 2026</button>
+            <button type="button" class="btn btn-sm btn-secondary preset-date" data-date="2027-02-15">Feb 2027</button>
+            <button type="button" class="btn btn-sm btn-secondary preset-date" data-date="2027-08-15">Aug 2027</button>
+            <button type="button" class="btn btn-sm btn-secondary preset-date" data-date="2028-02-15">Feb 2028</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="batchOverviewCards" class="batch-cards-grid"></div>
+      <div id="batchRoadmapsContainer" class="roadmaps-stack"></div>
+
+      <!-- ADMINISTRATIVE CONFIGURATION & STUDENT OVERRIDES -->
+      <div class="bento-two-col" style="margin-top: 22px;">
+        <div class="card">
+          <div class="card-title-row">
+            <div>
+              <span class="eyebrow">Institutional Settings</span>
+              <h3>Calendar &amp; Program Configuration</h3>
+            </div>
+            <span class="pill-tag sage">Asia/Kolkata</span>
+          </div>
+          <form id="calendarConfigForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="cfgOddMonth">Odd Semester Start Month</label>
+                <input type="number" id="cfgOddMonth" min="1" max="12" value="6" required />
+                <small class="hint">Default: 6 (June 1)</small>
+              </div>
+              <div class="form-group">
+                <label for="cfgEvenMonth">Even Semester Start Month</label>
+                <input type="number" id="cfgEvenMonth" min="1" max="12" value="1" required />
+                <small class="hint">Default: 1 (January 1)</small>
+              </div>
+              <div class="form-group">
+                <label for="cfgBtechSems">B.Tech Total Semesters</label>
+                <input type="number" id="cfgBtechSems" min="2" max="12" value="8" required />
+              </div>
+              <div class="form-group">
+                <label for="cfgMtechSems">M.Tech Total Semesters</label>
+                <input type="number" id="cfgMtechSems" min="2" max="12" value="4" required />
+              </div>
+            </div>
+            <div id="cfgStatusMsg" class="hint" style="margin-top:10px;"></div>
+            <div class="step-actions right">
+              <button type="submit" class="btn btn-primary btn-sm">Save Configuration</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <div>
+              <span class="eyebrow">Exceptions</span>
+              <h3>Student Academic Overrides</h3>
+            </div>
+            <span class="pill-tag sand">Admin Only</span>
+          </div>
+          <form id="studentOverrideForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="ovrEnroll">Enrollment No. <span class="req">*</span></label>
+                <input type="text" id="ovrEnroll" placeholder="e.g. 24EC015" required />
+              </div>
+              <div class="form-group">
+                <label for="ovrType">Exception Type</label>
+                <select id="ovrType">
+                  <option value="delayed_progression">Academic Break / Delayed</option>
+                  <option value="lateral_entry">Lateral Entry (Starts Sem 3)</option>
+                  <option value="historical_access">Allow Graduated Historical</option>
+                  <option value="inactive">Mark Student Inactive</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="ovrOffset">Semester Offset</label>
+                <input type="number" id="ovrOffset" value="0" min="-8" max="4" />
+                <small class="hint">e.g. -2 for 1-year break</small>
+              </div>
+              <div class="form-group">
+                <label for="ovrReason">Reason / Note</label>
+                <input type="text" id="ovrReason" placeholder="Approved by HOD" />
+              </div>
+            </div>
+            <div class="step-actions right">
+              <button type="submit" class="btn btn-primary btn-sm">Apply Override</button>
+            </div>
+          </form>
+          <div id="overridesList" class="result-links" style="margin-top:14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FACULTY DASHBOARD: GOOGLE SHEETS & DRIVE INTEGRATION -->
+    <section id="tab-google" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Google Sheets &amp; Google Drive Integration</h2>
+          <p>Connect your Google account so every student upload saves directly to the 8 Google Drive folders and updates the 8 Google Sheets automatically.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" id="googleProvisionBtn">Provision 8 Folders &amp; 8 Sheets</button>
+          <button type="button" class="btn btn-primary" id="googleSyncAllBtn">Sync All Records Now</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div>
+            <span class="eyebrow">Connection Status</span>
+            <h3 id="googleStatusTitle">Checking Google Workspace connection...</h3>
+          </div>
+          <span class="pill-tag sage" id="googleStatusBadge">Local Mode</span>
+        </div>
+        <p id="googleStatusMeta" class="subtitle" style="margin:0 0 12px;"></p>
+        <div id="googleStatusError" class="alert alert-error hidden"></div>
+        <div id="googleStatusSuccess" class="alert hidden" style="background:#ECEFE6; border:1px solid var(--secondary); color:var(--primary-dark);"></div>
+
+        <div class="step-actions right">
+          <button type="button" class="btn btn-secondary btn-sm hidden" id="googleTestBtn">Test Connection</button>
+          <button type="button" class="btn btn-danger-outline hidden" id="googleDisconnectBtn">Disconnect Google</button>
+        </div>
+      </div>
+
+      <div class="bento-two-col">
+        <!-- Personal Gmail OAuth2 Setup -->
+        <div class="card">
+          <div class="card-title-row">
+            <div>
+              <span class="eyebrow">Personal Gmail • OAuth2</span>
+              <h3>Connect Your Google Drive &amp; Sheets</h3>
+            </div>
+            <span class="pill-tag olive">Recommended</span>
+          </div>
+          <p class="modal-desc">
+            Uses your personal Gmail Drive storage. Paste your OAuth Client ID and Secret below and click <strong>Save &amp; Connect Google Account</strong>.
+          </p>
+          <form id="googleOAuthForm">
+            <div class="form-grid single-col">
+              <div class="form-group">
+                <label for="gOAuthClientId">Google OAuth Client ID <span class="req">*</span></label>
+                <input type="text" id="gOAuthClientId" placeholder="xxxx.apps.googleusercontent.com" required />
+              </div>
+              <div class="form-group">
+                <label for="gOAuthClientSecret">Google OAuth Client Secret <span class="req">*</span></label>
+                <input type="password" id="gOAuthClientSecret" placeholder="Enter client secret (leave blank to keep saved)" />
+              </div>
+              <div class="form-group">
+                <label for="gOAuthRedirectUri">Authorized Redirect URI</label>
+                <input type="text" id="gOAuthRedirectUri" value="http://localhost:3000/api/admin/google/oauth/callback" />
+              </div>
+              <div class="form-group">
+                <label for="gOAuthRootFolder">Root Folder Name or Drive Folder URL / ID</label>
+                <input type="text" id="gOAuthRootFolder" placeholder="EC_Department_CMS (auto-created in your Drive)" />
+              </div>
+            </div>
+            <div class="step-actions between">
+              <button type="submit" class="btn btn-secondary">Save Settings Only</button>
+              <button type="button" class="btn btn-primary" id="googleConnectOAuthBtn">Save &amp; Connect Google Account →</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Quick Setup Guide Bento Card -->
+        <aside class="bento-sidebar">
+          <div class="bento-tile olive-tile">
+            <span class="tile-kicker">Step-by-Step Setup</span>
+            <div class="tile-value">Personal Gmail Checklist</div>
+            <p class="tile-desc" style="margin-top:6px;">
+              1. Open <strong>console.cloud.google.com</strong> and create/select a project.<br/>
+              2. Enable <strong>Google Drive API</strong> and <strong>Google Sheets API</strong>.<br/>
+              3. Go to <strong>OAuth consent screen</strong> → External → click <strong>Publish App</strong> (so your connection does not expire after 7 days).<br/>
+              4. Create <strong>OAuth client ID (Web application)</strong> with redirect URI:<br/>
+              <code>http://localhost:3000/api/admin/google/oauth/callback</code>
+            </p>
+          </div>
+          <div class="bento-tile sand-tile">
+            <span class="tile-kicker">Automatic Structure</span>
+            <div class="tile-subvalue">8 Folders + 8 Sheets</div>
+            <p class="tile-desc">
+              Once connected, all 8 semester Drive folders and 8 grouped Google Sheets are created inside <code>EC_Department_CMS</code> in your Drive.
+            </p>
+          </div>
+        </aside>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <div>
+            <span class="eyebrow">Provisioned Resources</span>
+            <h3>8 Google Drive Folders &amp; 8 Google Sheets</h3>
+          </div>
+          <span class="pill-tag sage" id="googleProvisionedCountBadge">0 / 8 Folders • 0 / 8 Sheets</span>
+        </div>
+        <div id="googleResourcesGrid" class="drive-files-grid">
+          <div class="hint">Connect Google Drive &amp; Sheets above and click "Provision 8 Folders &amp; 8 Sheets" to view direct links.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/admin.js?v=5"></script>
+</body>
+</html>

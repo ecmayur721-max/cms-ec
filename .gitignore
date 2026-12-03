@@ -1,0 +1,6 @@
+node_modules/
+storage/
+.env
+.DS_Store
+*.log
+SEM7_C1 (1).xlsx
