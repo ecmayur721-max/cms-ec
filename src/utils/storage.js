@@ -439,6 +439,20 @@ async function addStudentCertificates({
       cfg.lastError = err.message;
       saveGoogleConfig(cfg);
       googleSync = { synced: false, sheetUrl: null, error: err.message };
+      if (process.env.VERCEL) {
+        for (const item of savedCerts) {
+          if (item.certEntry.googleDriveFileId) {
+            await deleteCertificateFromDrive(item.certEntry.googleDriveFileId).catch(() => {});
+          }
+          const tempPath = path.join(driveFolder, item.certEntry.storedFileName);
+          if (fs.existsSync(tempPath)) {
+            fs.unlinkSync(tempPath);
+          }
+        }
+        throw new Error(
+          `Google Drive / Google Sheets sync failed (${err.message}). Entry was not recorded.`
+        );
+      }
     }
   }
 

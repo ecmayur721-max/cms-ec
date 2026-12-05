@@ -731,7 +731,9 @@ async function handleFormSubmit(e) {
     const syncNote =
       data.googleSync && data.googleSync.synced
         ? '<p class="hint" style="margin-top:4px;">Synced directly to Google Drive &amp; Google Sheets.</p>'
-        : '';
+        : data.googleSync && data.googleSync.error
+          ? `<div class="alert alert-error" style="margin-top:8px;">Google Drive / Sheets sync failed: ${escapeHtml(data.googleSync.error)}</div>`
+          : '';
 
     resultBox.innerHTML = `
       <h3>${escapeHtml(data.message)}</h3>
