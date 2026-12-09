@@ -15,7 +15,11 @@ const {
   getDriveFolderPath,
   getExcelFilePath,
 } = require('../src/utils/storage');
-const { GOOGLE_CONFIG_FILE } = require('../src/utils/googleWorkspace');
+const {
+  GOOGLE_CONFIG_FILE,
+  formatDateDDMMMYYYY,
+  parseDDMMMYYYYToISO,
+} = require('../src/utils/googleWorkspace');
 const { app, FACULTY_USERNAME, FACULTY_PASSCODE } = require('../src/server');
 
 async function run() {
@@ -533,6 +537,17 @@ async function run() {
       body: JSON.stringify({ rootFolderId: '', enabled: false }),
     });
     console.log('   OK: Google Workspace routes & cleanup verified.');
+
+    // Date round-trip & Google Sheets serial date recovery checks
+    assert.strictEqual(formatDateDDMMMYYYY('2026-08-01'), '01-Aug-2026');
+    assert.strictEqual(parseDDMMMYYYYToISO('01-Aug-2026'), '2026-08-01');
+    assert.strictEqual(parseDDMMMYYYYToISO("'06-Nov-2026"), '2026-11-06');
+    assert.strictEqual(parseDDMMMYYYYToISO(46362), '2026-12-06');
+    assert.strictEqual(parseDDMMMYYYYToISO('01-Jan-46332'), '2026-11-06');
+    assert.strictEqual(parseDDMMMYYYYToISO(16193028), '2026-08-01');
+    assert.strictEqual(formatDateDDMMMYYYY(16193028), '01-Aug-2026');
+    assert.strictEqual(formatDateDDMMMYYYY(46362), '06-Dec-2026');
+    console.log('   OK: Date format & Sheets serial recovery verified.');
     console.log('\nALL DYNAMIC ACADEMIC & CMS TESTS PASSED!');
   } finally {
     app.locals.getNow = originalGetNow;

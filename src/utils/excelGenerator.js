@@ -1,33 +1,7 @@
 const ExcelJS = require('exceljs');
 const path = require('path');
 const { getSemesterOrdinal } = require('./academicCalendar');
-
-const MONTHS_SHORT = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-/**
- * Format YYYY-MM-DD (or ISO date string) as DD-MMM-YYYY matching SEM7_C1 (1).xlsx.
- */
-function formatDateDDMMMYYYY(dateStr) {
-  if (!dateStr) return '';
-  const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (match) {
-    const year = match[1];
-    const monthIdx = parseInt(match[2], 10) - 1;
-    const day = match[3];
-    if (monthIdx >= 0 && monthIdx < 12) {
-      return `${day}-${MONTHS_SHORT[monthIdx]}-${year}`;
-    }
-  }
-  const parsed = new Date(dateStr);
-  if (Number.isNaN(parsed.getTime())) return String(dateStr);
-  const dd = String(parsed.getDate()).padStart(2, '0');
-  const mmm = MONTHS_SHORT[parsed.getMonth()];
-  const yyyy = parsed.getFullYear();
-  return `${dd}-${mmm}-${yyyy}`;
-}
+const { formatDateDDMMMYYYY } = require('./googleWorkspace');
 
 const HEADERS = [
   'Sr. No.',

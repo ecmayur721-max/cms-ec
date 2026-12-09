@@ -19,9 +19,26 @@ const MONTHS_SHORT = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
+function sheetsSerialToISO(serial) {
+  const n = Number(serial);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  let d = new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000);
+  // Recover serials previously corrupted into "01-Jan-<serial>" by JS Date(serial)
+  let guard = 0;
+  while (d.getUTCFullYear() > 2500 && guard < 3) {
+    const innerSerial = d.getUTCFullYear();
+    d = new Date(Date.UTC(1899, 11, 30) + innerSerial * 86400000);
+    guard += 1;
+  }
+  const y = d.getUTCFullYear();
+  if (y < 1950 || y > 2500) return null;
+  return d.toISOString().slice(0, 10);
+}
+
 function formatDateDDMMMYYYY(dateStr) {
-  if (!dateStr) return '';
-  const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (dateStr === undefined || dateStr === null || dateStr === '') return '';
+  const iso = parseDDMMMYYYYToISO(dateStr);
+  const match = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (match) {
     const year = match[1];
     const monthIdx = parseInt(match[2], 10) - 1;
@@ -30,9 +47,13 @@ function formatDateDDMMMYYYY(dateStr) {
       return `${day}-${MONTHS_SHORT[monthIdx]}-${year}`;
     }
   }
-  const parsed = new Date(dateStr);
-  if (Number.isNaN(parsed.getTime())) return String(dateStr);
-  return `${String(parsed.getDate()).padStart(2, '0')}-${MONTHS_SHORT[parsed.getMonth()]}-${parsed.getFullYear()}`;
+  return String(dateStr).trim().replace(/^'+/, '');
+}
+
+function formatSheetDateText(dateStr) {
+  const formatted = formatDateDDMMMYYYY(dateStr);
+  // Leading apostrophe prevents USER_ENTERED from turning DD-MMM-YYYY into a serial date
+  return formatted ? `'${formatted}` : '';
 }
 
 const SHEET_HEADERS = [
@@ -541,13 +562,13 @@ async function syncSemesterToGoogleSheet({ semester, studentGroups, baseUrl = 'h
         cert.storedFileName,
         cert.courseTitle,
         cert.platform,
-        formatDateDDMMMYYYY(cert.durationFrom),
-        formatDateDDMMMYYYY(cert.durationTo),
+        formatSheetDateText(cert.durationFrom),
+        formatSheetDateText(cert.durationTo),
         cert.hours !== '' && cert.hours !== undefined ? Number(cert.hours) : '',
         cert.credits !== '' && cert.credits !== undefined ? Number(cert.credits) : 0,
         cert.partOfCurriculum,
         hyperlinkFormula,
-        formatDateDDMMMYYYY(cert.certificateIssueDate || cert.durationTo),
+        formatSheetDateText(cert.certificateIssueDate || cert.durationTo),
       ]);
 
       rowIndex += 1;
@@ -743,15 +764,33 @@ async function syncSemesterToGoogleSheet({ semester, studentGroups, baseUrl = 'h
 }
 
 function parseDDMMMYYYYToISO(str) {
-  const s = String(str || '').trim();
+  const s = String(str ?? '').trim().replace(/^'+/, '');
   if (!s) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  const match = s.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
-  if (!match) return s;
-  const day = match[1].padStart(2, '0');
-  const mIdx = MONTHS_SHORT.findIndex((m) => m.toLowerCase() === match[2].toLowerCase());
-  if (mIdx === -1) return s;
-  return `${match[3]}-${String(mIdx + 1).padStart(2, '0')}-${day}`;
+  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const yr = Number(isoMatch[1]);
+    if (yr >= 1950 && yr <= 2500) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+    const recovered = sheetsSerialToISO(yr);
+    if (recovered) return recovered;
+  }
+  if (/^\d+(\.\d+)?$/.test(s)) {
+    const recovered = sheetsSerialToISO(Number(s));
+    if (recovered) return recovered;
+  }
+  const match = s.match(/^(\d{1,2})-([A-Za-z]{3})-(\d+)$/);
+  if (match) {
+    const yr = Number(match[3]);
+    if (yr > 2500) {
+      const recovered = sheetsSerialToISO(yr);
+      if (recovered) return recovered;
+    }
+    const day = match[1].padStart(2, '0');
+    const mIdx = MONTHS_SHORT.findIndex((m) => m.toLowerCase() === match[2].toLowerCase());
+    if (mIdx !== -1 && yr >= 1950 && yr <= 2500) {
+      return `${String(yr).padStart(4, '0')}-${String(mIdx + 1).padStart(2, '0')}-${day}`;
+    }
+  }
+  return s;
 }
 
 function extractDriveFileIdFromUrl(url) {
@@ -853,6 +892,9 @@ async function readSemesterFromGoogleSheet(semester) {
 }
 
 module.exports = {
+  formatDateDDMMMYYYY,
+  parseDDMMMYYYYToISO,
+  sheetsSerialToISO,
   GOOGLE_CONFIG_FILE,
   loadGoogleConfig,
   saveGoogleConfig,
