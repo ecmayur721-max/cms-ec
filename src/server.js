@@ -119,6 +119,11 @@ app.get(['/admin', '/admin/'], (_req, res) => {
   res.sendFile(path.join(__dirname, '../public/admin.html'));
 });
 
+app.get(['/privacy', '/privacy/', '/privacy-policy'], (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, '../public/privacy.html'));
+});
+
 function parseCookies(req) {
   const header = req.headers.cookie || '';
   const cookies = {};

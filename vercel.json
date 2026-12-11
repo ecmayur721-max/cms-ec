@@ -20,6 +20,14 @@
       "dest": "/public/admin.html"
     },
     {
+      "src": "^/privacy/?$",
+      "dest": "/public/privacy.html"
+    },
+    {
+      "src": "^/privacy-policy/?$",
+      "dest": "/public/privacy.html"
+    },
+    {
       "src": "^/api/(.*)$",
       "dest": "/api/index.js"
     },
