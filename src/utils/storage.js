@@ -18,6 +18,7 @@ const {
   downloadCertificateFromDrive,
   syncSemesterToGoogleSheet,
   readSemesterFromGoogleSheet,
+  formatGoogleError,
 } = require('./googleWorkspace');
 
 const ROOT_STORAGE = process.env.VERCEL
@@ -218,8 +219,9 @@ async function ensureSemesterHydrated(semester, baseUrl = 'http://localhost:3000
     hydratedSemesters.add(semKey);
   } catch (err) {
     try {
+      const msg = formatGoogleError(err);
       const cfg = loadGoogleConfig();
-      cfg.lastError = `Google hydration error: ${err.message}`;
+      cfg.lastError = `Google hydration error: ${msg}`;
       saveGoogleConfig(cfg);
     } catch {
       // ignore
@@ -435,10 +437,11 @@ async function addStudentCertificates({
         error: null,
       };
     } catch (err) {
+      const msg = formatGoogleError(err);
       const cfg = loadGoogleConfig();
-      cfg.lastError = err.message;
+      cfg.lastError = msg;
       saveGoogleConfig(cfg);
-      googleSync = { synced: false, sheetUrl: null, error: err.message };
+      googleSync = { synced: false, sheetUrl: null, error: msg };
       if (process.env.VERCEL) {
         for (const item of savedCerts) {
           if (item.certEntry.googleDriveFileId) {
@@ -450,7 +453,7 @@ async function addStudentCertificates({
           }
         }
         throw new Error(
-          `Google Drive / Google Sheets sync failed (${err.message}). Entry was not recorded.`
+          `Google Drive / Google Sheets sync failed (${msg}). Entry was not recorded.`
         );
       }
     }

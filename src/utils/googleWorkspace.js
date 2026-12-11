@@ -391,6 +391,19 @@ async function provisionDriveAndSheets() {
   return getSafeGoogleStatus();
 }
 
+/**
+ * Produce an actionable human-readable message for Google OAuth / API errors.
+ */
+function formatGoogleError(err) {
+  const apiErr = err && err.response && err.response.data ? err.response.data : null;
+  const code = (apiErr && apiErr.error) || (err && err.message) || 'Unknown Google error';
+  const desc = apiErr && apiErr.error_description ? apiErr.error_description : '';
+  if (String(code).includes('invalid_grant') || String(desc).toLowerCase().includes('expired or revoked')) {
+    return 'Google OAuth token expired or revoked (invalid_grant). In Google Cloud Console → OAuth consent screen, click "Publish App" so tokens do not expire after 7 days, then reconnect Gmail in /admin and update GOOGLE_REFRESH_TOKEN.';
+  }
+  return desc ? `${code}: ${desc}` : String(code);
+}
+
 async function testGoogleConnection() {
   const cfg = loadGoogleConfig();
   const { drive } = await getGoogleClients(cfg);
@@ -892,6 +905,7 @@ async function readSemesterFromGoogleSheet(semester) {
 }
 
 module.exports = {
+  formatGoogleError,
   formatDateDDMMMYYYY,
   parseDDMMMYYYYToISO,
   sheetsSerialToISO,

@@ -299,17 +299,17 @@ function renderCertificateCards(count) {
 
         <div class="form-group">
           <label>Course Duration From <span class="req">*</span></label>
-          <input type="date" name="durationFrom_${i}" value="${escapeHtml(draft.durationFrom)}" required />
+          <input type="date" name="durationFrom_${i}" min="2015-01-01" max="2035-12-31" value="${escapeHtml(draft.durationFrom)}" required />
         </div>
 
         <div class="form-group">
           <label>Course Duration To <span class="req">*</span></label>
-          <input type="date" name="durationTo_${i}" value="${escapeHtml(draft.durationTo)}" required />
+          <input type="date" name="durationTo_${i}" min="2015-01-01" max="2035-12-31" value="${escapeHtml(draft.durationTo)}" required />
         </div>
 
         <div class="form-group">
           <label>Certificate Issue Date</label>
-          <input type="date" name="issueDate_${i}" value="${escapeHtml(draft.issueDate || draft.durationTo)}" />
+          <input type="date" name="issueDate_${i}" min="2015-01-01" max="2035-12-31" value="${escapeHtml(draft.issueDate || draft.durationTo)}" />
         </div>
 
         <div class="form-group">
@@ -628,6 +628,17 @@ window.resetStudentForm = function () {
   goToFlowStep(1, { skipValidation: true });
 };
 
+function isReasonableIsoDate(val) {
+  const match = String(val || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  if (y < 2015 || y > 2035 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() + 1 === m && dt.getUTCDate() === d;
+}
+
 async function handleFormSubmit(e) {
   e.preventDefault();
   const errorBox = document.getElementById('submitError');
@@ -677,6 +688,21 @@ async function handleFormSubmit(e) {
     const platform = d.platform === 'Other' ? (d.customPlatform || '').trim() : d.platform;
     if (!d.courseTitle || !platform || !d.durationFrom || !d.durationTo || d.hours === '') {
       errorBox.textContent = `Please complete all required fields for Certificate #${i + 1}.`;
+      errorBox.classList.remove('hidden');
+      return;
+    }
+    if (!isReasonableIsoDate(d.durationFrom) || !isReasonableIsoDate(d.durationTo)) {
+      errorBox.textContent = `Certificate #${i + 1}: Please enter valid Course Duration dates (year 2015–2035).`;
+      errorBox.classList.remove('hidden');
+      return;
+    }
+    if (d.durationFrom > d.durationTo) {
+      errorBox.textContent = `Certificate #${i + 1}: Course Duration From cannot be after Course Duration To.`;
+      errorBox.classList.remove('hidden');
+      return;
+    }
+    if (d.issueDate && !isReasonableIsoDate(d.issueDate)) {
+      errorBox.textContent = `Certificate #${i + 1}: Please enter a valid Certificate Issue Date (year 2015–2035).`;
       errorBox.classList.remove('hidden');
       return;
     }

@@ -114,10 +114,73 @@ function validateStudentName({ firstName, middleName, lastName, studentName }) {
   };
 }
 
+const MIN_CERT_YEAR = 2015;
+const MAX_CERT_YEAR = 2035;
+
+/**
+ * Validate YYYY-MM-DD as a real calendar date within allowed year bounds.
+ */
+function isValidCalendarDate(dateStr, minYear = MIN_CERT_YEAR, maxYear = MAX_CERT_YEAR) {
+  const s = String(dateStr || '').trim();
+  const match = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < minYear || year > maxYear || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() + 1 === month &&
+    dt.getUTCDate() === day
+  );
+}
+
+/**
+ * Validate certificate durationFrom, durationTo, and optional issueDate.
+ */
+function validateCertificateDates({ durationFrom, durationTo, issueDate }, certIndex = 1) {
+  const from = String(durationFrom || '').trim();
+  const to = String(durationTo || '').trim();
+  const issue = String(issueDate || '').trim();
+
+  if (!isValidCalendarDate(from)) {
+    return {
+      valid: false,
+      error: `Certificate #${certIndex}: Course Duration From must be a valid date between ${MIN_CERT_YEAR} and ${MAX_CERT_YEAR}.`,
+    };
+  }
+  if (!isValidCalendarDate(to)) {
+    return {
+      valid: false,
+      error: `Certificate #${certIndex}: Course Duration To must be a valid date between ${MIN_CERT_YEAR} and ${MAX_CERT_YEAR}.`,
+    };
+  }
+  if (from > to) {
+    return {
+      valid: false,
+      error: `Certificate #${certIndex}: Course Duration From (${from}) cannot be later than Course Duration To (${to}).`,
+    };
+  }
+  if (issue && !isValidCalendarDate(issue)) {
+    return {
+      valid: false,
+      error: `Certificate #${certIndex}: Certificate Issue Date must be a valid date between ${MIN_CERT_YEAR} and ${MAX_CERT_YEAR}.`,
+    };
+  }
+  return { valid: true };
+}
+
 module.exports = {
   ENROLLMENT_REGEX,
+  MIN_CERT_YEAR,
+  MAX_CERT_YEAR,
   normalizeEnrollmentNo,
   validateEnrollmentNo,
   toTitleCase,
   validateStudentName,
+  isValidCalendarDate,
+  validateCertificateDates,
 };

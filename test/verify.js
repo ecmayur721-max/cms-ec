@@ -19,6 +19,7 @@ const {
   GOOGLE_CONFIG_FILE,
   formatDateDDMMMYYYY,
   parseDDMMMYYYYToISO,
+  formatGoogleError,
 } = require('../src/utils/googleWorkspace');
 const { app, FACULTY_USERNAME, FACULTY_PASSCODE } = require('../src/server');
 
@@ -102,6 +103,9 @@ async function run() {
     lastName = 'Shah',
     semester,
     count = 1,
+    durationFrom = '2026-07-01',
+    durationTo = '2026-08-15',
+    issueDate = '2026-08-20',
   }) {
     const form = new FormData();
     form.append('enrollmentNo', enrollmentNo);
@@ -116,9 +120,9 @@ async function run() {
       meta.push({
         courseTitle: `Course ${i}`,
         platform: i % 2 === 0 ? 'NPTEL' : 'Coursera',
-        durationFrom: '2026-07-01',
-        durationTo: '2026-08-15',
-        issueDate: '2026-08-20',
+        durationFrom,
+        durationTo,
+        issueDate,
         hours: 10 * i,
         credits: i % 2 === 0 ? 3 : 0,
         partOfCurriculum: 'Yes',
@@ -213,6 +217,33 @@ async function run() {
       body: buildSubmissionForm({ enrollmentNo: '26EC001', semester: 2 }),
     });
     assert.strictEqual(sem2For26Res.status, 400);
+
+    // Reject impossible certificate years (e.g. 5652 or 0003) and reversed date ranges
+    const badYearHigh = await fetch(`${baseUrl}/api/submissions`, {
+      method: 'POST',
+      body: buildSubmissionForm({ enrollmentNo: '24EC001', semester: 5, durationFrom: '5652-02-02' }),
+    });
+    assert.strictEqual(badYearHigh.status, 400);
+    assert.strictEqual((await badYearHigh.json()).code, 'INVALID_CERTIFICATE_DATE');
+
+    const badYearLow = await fetch(`${baseUrl}/api/submissions`, {
+      method: 'POST',
+      body: buildSubmissionForm({ enrollmentNo: '24EC001', semester: 5, issueDate: '0003-02-05' }),
+    });
+    assert.strictEqual(badYearLow.status, 400);
+    assert.strictEqual((await badYearLow.json()).code, 'INVALID_CERTIFICATE_DATE');
+
+    const reversedDates = await fetch(`${baseUrl}/api/submissions`, {
+      method: 'POST',
+      body: buildSubmissionForm({
+        enrollmentNo: '24EC001',
+        semester: 5,
+        durationFrom: '2026-09-01',
+        durationTo: '2026-08-01',
+      }),
+    });
+    assert.strictEqual(reversedDates.status, 400);
+    assert.strictEqual((await reversedDates.json()).code, 'INVALID_CERTIFICATE_DATE');
 
     // Valid current-semester 5-certificate upload for 24EC001 (Sem 5)
     const res1 = await fetch(`${baseUrl}/api/submissions`, {
@@ -547,6 +578,7 @@ async function run() {
     assert.strictEqual(parseDDMMMYYYYToISO(16193028), '2026-08-01');
     assert.strictEqual(formatDateDDMMMYYYY(16193028), '01-Aug-2026');
     assert.strictEqual(formatDateDDMMMYYYY(46362), '06-Dec-2026');
+    assert.ok(formatGoogleError({ message: 'invalid_grant' }).includes('Publish App'));
     console.log('   OK: Date format & Sheets serial recovery verified.');
     console.log('\nALL DYNAMIC ACADEMIC & CMS TESTS PASSED!');
   } finally {

@@ -859,6 +859,17 @@ input[readonly] {
 .upload-info {
   font-size: 0.82rem;
   color: var(--text-secondary);
+  word-break: break-word;
+}
+
+.upload-box > div {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.upload-box input[type="file"] {
+  max-width: 100%;
+  width: auto;
 }
 
 /* Actions & Buttons */

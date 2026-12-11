@@ -16,6 +16,7 @@ const {
 const {
   validateEnrollmentNo,
   validateStudentName,
+  validateCertificateDates,
 } = require('./utils/validators');
 const {
   DRIVE_ROOT,
@@ -42,6 +43,7 @@ const {
   exchangeOAuthCode,
   provisionDriveAndSheets,
   testGoogleConnection,
+  formatGoogleError,
 } = require('./utils/googleWorkspace');
 
 const app = express();
@@ -403,6 +405,13 @@ app.post('/api/submissions', upload.any(), async (req, res) => {
           error: `Certificate #${i + 1} is missing Course Title or Platform.`,
         });
       }
+      const dateCheck = validateCertificateDates(meta, i + 1);
+      if (!dateCheck.valid) {
+        return res.status(400).json({
+          code: 'INVALID_CERTIFICATE_DATE',
+          error: dateCheck.error,
+        });
+      }
       if (!file) {
         return res.status(400).json({
           error: `Certificate #${i + 1} is missing an uploaded certificate file.`,
@@ -667,10 +676,11 @@ app.post('/api/admin/google/provision', requireFaculty, async (_req, res) => {
     const status = await provisionDriveAndSheets();
     return res.json({ message: '8 Google Drive folders & 8 Google Sheets ready.', status });
   } catch (err) {
+    const msg = formatGoogleError(err);
     const cfg = loadGoogleConfig();
-    cfg.lastError = err.message;
+    cfg.lastError = msg;
     saveGoogleConfig(cfg);
-    return res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: msg });
   }
 });
 
@@ -683,10 +693,11 @@ app.post('/api/admin/google/test', requireFaculty, async (_req, res) => {
       status: getSafeGoogleStatus(),
     });
   } catch (err) {
+    const msg = formatGoogleError(err);
     const cfg = loadGoogleConfig();
-    cfg.lastError = err.message;
+    cfg.lastError = msg;
     saveGoogleConfig(cfg);
-    return res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: msg });
   }
 });
 
@@ -699,10 +710,11 @@ app.post('/api/admin/google/sync-all', requireFaculty, async (req, res) => {
       status: getSafeGoogleStatus(),
     });
   } catch (err) {
+    const msg = formatGoogleError(err);
     const cfg = loadGoogleConfig();
-    cfg.lastError = err.message;
+    cfg.lastError = msg;
     saveGoogleConfig(cfg);
-    return res.status(400).json({ error: err.message });
+    return res.status(400).json({ error: msg });
   }
 });
 
